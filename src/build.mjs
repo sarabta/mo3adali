@@ -11,6 +11,8 @@ const INDEXNOW = '6f0b7c1e94d84a3f8e52c7a90d13be46'; // مفتاح عام لإب
 // ينقل الزائر من http إلى https على النطاق الحقيقي فقط
 const HTTPS = `<script>if(location.protocol==='http:'&&location.hostname==='${new URL(SITE).hostname}')location.replace('https:'+location.href.slice(5))</script>`;
 const FONT = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">';
+// تاريخ آخر تغيير فعلي في محتوى الصفحات، يُحدَّث يدويًا
+const UPDATED = '2026-12-24';
 const HOME = { path: '', title: 'حساب المعدل حسب بلدك وجامعتك | معدلي', desc: 'حساب المعدل التراكمي ومعدل التوجيهي في الأردن، والمعدل الفصلي والبكالوريا والبيام في الجزائر، والتراكمي والنسبة الموزونة في السعودية، والتراكمي في فلسطين والكويت، مع حساب العلامة المطلوبة لبلوغ هدفك.' };
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#101a38"/><path d="M13 47C27 46 33 38 45 23" fill="none" stroke="#fff" stroke-width="7.500" stroke-linecap="round"/><circle cx="46.500" cy="20" r="8.500" fill="#35d49b"/></svg>';
 for (const d of ['assets', 'privacy', ...HUBS.map(x => x.path)]) rmSync(d, { recursive: true, force: true });
@@ -44,7 +46,7 @@ writeFileSync('404.html', `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta 
 writeFileSync('.nojekyll', '');
 if (SITE) {
   writeFileSync('CNAME', new URL(SITE).hostname + '\n');
-  writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${ALL.map(p => `<url><loc>${SITE}/${p.path ? p.path + '/' : ''}</loc></url>`).join('')}</urlset>`);
+  writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${ALL.map(p => `<url><loc>${SITE}/${p.path ? p.path + '/' : ''}</loc><lastmod>${UPDATED}</lastmod></url>`).join('')}</urlset>`);
   writeFileSync(INDEXNOW + '.txt', INDEXNOW);
   writeFileSync('llms.txt', `# معدلي (mo3adali.com)\n\n> حاسبات معدل مجانية بالعربية لطلبة الأردن والجزائر والسعودية وفلسطين والكويت، وتحسب العلامة المطلوبة لبلوغ الهدف. بلا تسجيل، والعلامات تبقى في متصفح الطالب.\n> Free Arabic grade and GPA calculators for students in Jordan, Algeria, Saudi Arabia, Palestine and Kuwait, with target-grade calculation. Independent site; results are for guidance only.\n\n## الحاسبات\n${PAGES.map(p => `- [${p.h1}](${abs(p.path)}): ${p.desc}`).join('\n')}\n\n## صفحات الدول\n${HUBS.map(p => `- [${p.h1}](${abs(p.path)}): ${p.desc}`).join('\n')}\n\nالجداول والمصادر مذكورة في كل صفحة. آخر مراجعة للقواعد: ${VERIFIED}.\n`);
   writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);

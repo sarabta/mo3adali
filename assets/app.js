@@ -152,6 +152,7 @@ function mount(root) {
     if ($('#rescue')) $('#rescue').innerHTML = r.rescue ?? '';
     store.set(id, s);
   }
+  form.addEventListener('input', () => { globalThis.gtag?.('event', 'use_calculator', { calculator: root.dataset.country + '_' + id }); }, { once: true }); // اسم الحاسبة فقط، دون أي علامة
   form.addEventListener('submit', e => e.preventDefault());
   form.addEventListener('input', e => {
     const d = e.target.dataset, v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;

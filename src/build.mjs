@@ -1,31 +1,45 @@
 // npm run build  ← ينتج الموقع في المجلد الرئيسي (الموقع) و preview/index.html (معاينة بملف واحد)
 // العنوان الافتراضي mo3adali.com، ويمكن تغييره عبر SITE_URL
 import { mkdirSync, writeFileSync, copyFileSync, readFileSync, rmSync } from 'node:fs';
-import { PAGES, home, toolPage, header, footer } from './pages.js';
+import { PAGES, HUBS, COUNTRIES, privacy, home, toolPage, textPage, header, footer } from './pages.js';
 const SITE = (process.env.SITE_URL ?? 'https://mo3adali.com').replace(/\/$/, '');
+const GA = process.env.GA_ID ?? ''; // معرّف Google Analytics (G-XXXX). اتركه فارغًا لإيقاف الإحصاءات
+if (GA && !/^G-[A-Z0-9]+$/.test(GA)) throw new Error('GA_ID غير صالح');
+const TAG = GA && `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA}',{allow_google_signals:false,allow_ad_personalization_signals:false})</script>`;
 const FONT = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap">';
 const HOME = { path: '', title: 'معدلي: حساب المعدل حسب بلدك', desc: 'حساب المعدل التراكمي ومعدل التوجيهي في الأردن، ومعدل البكالوريا والبيام في الجزائر، مع حساب العلامة المطلوبة لبلوغ هدفك.' };
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2438b8"/><path d="M52 22C42 10 18 10 12 28c-5 16 8 26 22 25 15-1 24-14 19-27" fill="none" stroke="#ffd84a" stroke-width="5" stroke-linecap="round"/><path d="M22 33l8 8 14-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-for (const d of ['assets', 'jordan', 'algeria']) rmSync(d, { recursive: true, force: true });
-for (const p of [HOME, ...PAGES]) {
+for (const d of ['assets', 'jordan', 'algeria', 'privacy']) rmSync(d, { recursive: true, force: true });
+const TEXT = [...HUBS, privacy(GA)], ALL = [HOME, ...PAGES, ...TEXT];
+const abs = path => `${SITE}/${path ? path + '/' : ''}`;
+function schema(p) {
+  const site = { '@type': 'WebSite', '@id': SITE + '/#site', url: SITE + '/', name: 'معدلي', alternateName: 'mo3adali', inLanguage: 'ar' };
+  if (!p.path) return [site];
+  const hub = PAGES.includes(p) && HUBS.find(x => x.country === p.country);
+  const trail = [['معدلي', ''], ...(hub ? [[COUNTRIES.find(c => c[0] === hub.country)[1], hub.path]] : []), [p.name, p.path]];
+  const out = [{ '@type': 'BreadcrumbList', itemListElement: trail.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(path) })) }];
+  if (p.tool) out.push({ '@type': 'WebApplication', name: p.h1, url: abs(p.path), description: p.desc, applicationCategory: 'EducationalApplication', operatingSystem: 'Any', inLanguage: 'ar', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, isPartOf: { '@id': site['@id'] } });
+  return out;
+}
+for (const p of ALL) {
   const up = p.path ? '../'.repeat(p.path.split('/').length) : './', href = x => up + (x ? x + '/' : ''), url = `${SITE}/${p.path ? p.path + '/' : ''}`;
   mkdirSync('./' + p.path, { recursive: true });
   writeFileSync(`${p.path ? p.path + '/' : ''}index.html`, `<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${p.title}</title><meta name="description" content="${p.desc}"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.desc}"><meta property="og:locale" content="ar">${SITE ? `<link rel="canonical" href="${url}">` : ''}
+<meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.desc}"><meta property="og:locale" content="ar"><meta property="og:type" content="website"><meta property="og:site_name" content="معدلي">${SITE ? `<meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/assets/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="${url}"><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': schema(p) })}</script>` : ''}${TAG}
 <link rel="icon" type="image/svg+xml" href="${up}assets/icon.svg">${FONT}<link rel="stylesheet" href="${up}assets/style.css"></head><body>
-${p.path ? toolPage(p, href) : home(href)}
+${!p.path ? home(href) : p.tool ? toolPage(p, href) : textPage(p, href)}
 ${footer(href)}
 <script type="module">import{start}from'${up}assets/app.js';start()</script></body></html>`);
 }
 mkdirSync('assets', { recursive: true });
-for (const f of ['app.js', 'calc.js', 'data.js', 'style.css']) copyFileSync('src/' + f, 'assets/' + f);
+for (const f of ['app.js', 'calc.js', 'data.js', 'style.css', 'og.png']) copyFileSync('src/' + f, 'assets/' + f);
 writeFileSync('assets/icon.svg', ICON);
 writeFileSync('404.html', `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>الصفحة غير موجودة | معدلي</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="/assets/icon.svg">${FONT}<link rel="stylesheet" href="/assets/style.css"></head><body><header class="band">${header(x => '/' + (x ? x + '/' : ''))}<div class="wrap intro"><h1>هذه الصفحة غير موجودة</h1><p>اختر حاسبتك من الأسفل، أو <a href="/">عد إلى الرئيسية</a>.</p></div></header>${footer(x => '/' + (x ? x + '/' : ''))}</body></html>`);
 writeFileSync('.nojekyll', '');
 if (SITE) {
   writeFileSync('CNAME', new URL(SITE).hostname + '\n');
-  writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[HOME, ...PAGES].map(p => `<url><loc>${SITE}/${p.path ? p.path + '/' : ''}</loc></url>`).join('')}</urlset>`);
+  writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${ALL.map(p => `<url><loc>${SITE}/${p.path ? p.path + '/' : ''}</loc></url>`).join('')}</urlset>`);
   writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 }
 // المعاينة: كل الصفحات في ملف واحد، والتنقل عبر #id
@@ -45,4 +59,4 @@ function show(){const id=location.hash.slice(1),v=views.find(x=>x.dataset.view==
   if(!seen.has(v)){seen.add(v);start(v)}scrollTo(0,0)}
 addEventListener('hashchange',show);show();
 </script></body></html>`);
-console.log('built', PAGES.length + 1, 'pages');
+console.log('built', ALL.length, 'pages');

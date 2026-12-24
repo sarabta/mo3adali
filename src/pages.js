@@ -47,16 +47,46 @@ export const PAGES = [
     ] },
 ];
 
+/** صفحات الدول: روابط داخلية وصفحة هبوط لكل بلد */
+export const HUBS = [
+  { path: 'jordan', country: 'jordan', name: 'حاسبات الأردن', h1: 'حساب المعدل في الأردن', title: 'حساب المعدل في الأردن: التراكمي والتوجيهي | معدلي',
+    desc: 'حاسبات المعدل للطلبة في الأردن: المعدل التراكمي للجامعات الأردنية ومعدل التوجيهي بنظام 30% و70%، مع العلامة المطلوبة لهدفك.',
+    lead: 'للجامعة أو للتوجيهي، اختر الحاسبة وابدأ.',
+    about: [
+      ['في الجامعة', '<p>تستخدم الجامعة الأردنية وجامعة البترا نظام 4 نقاط، وتستخدم جامعة اليرموك نظام المئة. لذلك تختلف طريقة إدخال العلامات من جامعة إلى أخرى.</p>'],
+      ['في التوجيهي', '<p>لجيل 2008 و2009 يتوزع المعدل على سنتين: 30% للحادي عشر و70% للثاني عشر.</p>'],
+    ] },
+  { path: 'algeria', country: 'algeria', name: 'حاسبات الجزائر', h1: 'حساب المعدل في الجزائر', title: 'حساب المعدل في الجزائر: البكالوريا والبيام 2027 | معدلي',
+    desc: 'حاسبات المعدل للتلاميذ في الجزائر: معدل البكالوريا لجميع الشعب ومعدل شهادة التعليم المتوسط BEM بالمعاملات، مع العلامة المطلوبة لهدفك.',
+    lead: 'للبكالوريا أو البيام، اختر الحاسبة وابدأ.',
+    about: [
+      ['البكالوريا', '<p>لكل شعبة معاملاتها، والنجاح من 10 على 20. معاملات دورة 2027 لم تتغير بعد إلغاء التعديل في 9 سبتمبر 2026.</p>'],
+      ['شهادة التعليم المتوسط', '<p>يُقسم المجموع على 25، وتضيف التربية التشكيلية أو الموسيقية النقاط التي فوق 10 فقط.</p>'],
+    ] },
+];
+export const privacy = ga => ({ path: 'privacy', name: 'الخصوصية', h1: 'الخصوصية', title: 'الخصوصية | معدلي',
+  desc: 'علاماتك تبقى في متصفحك ولا تُرسل إلينا. تعرّف على البيانات التي يستخدمها موقع معدلي.', lead: 'علاماتك تبقى على جهازك.',
+  about: [
+    ['علاماتك', '<p>تُحفظ العلامات والمواد في متصفحك فقط لتكمل لاحقًا. لا نستلمها ولا نراها. لحذفها اضغط «مسح العلامات» أو امسح بيانات الموقع من المتصفح.</p>'],
+    ...(ga ? [['إحصاءات الزيارات', `<p>نستخدم Google Analytics لمعرفة عدد الزيارات والصفحات والحاسبات المستخدمة. تضع الخدمة ملفات تعريف ارتباط، وتستلم معلومات مثل نوع الجهاز والبلد. لا نرسل إليها علاماتك ولا أسماء موادك، وأوقفنا الإعلانات المخصصة. يمكنك إيقافها ${link('https://tools.google.com/dlpage/gaoptout', 'بإضافة المتصفح من Google')}.</p>`]] : []),
+    ['خدمات أخرى', '<p>يعمل الموقع على GitHub Pages، ويحمّل الخطوط من Google Fonts. تستلم الخدمتان عنوان IP كأي موقع تزوره.</p>'],
+  ] });
+
 const CIRCLE = '<svg viewBox="0 0 190 150" aria-hidden="true"><path d="M150 26C112 4 48 8 22 48c-24 38 6 82 66 88 58 6 92-26 88-66C173 34 128 12 84 18"/></svg>';
 const PAPER = `<svg class="paper" viewBox="0 0 360 330" role="img" aria-label="ورقة امتحان عليها علامة 18.50 بدائرة حمراء"><g transform="rotate(-5 180 165)"><path d="M62 34h252v282H62z" fill="#101a6b" opacity=".45"/><path d="M48 18h252v282H48z" fill="#fff"/><path d="M270 18v282" stroke="#ff9aa8" stroke-width="2"/><path d="M48 132h252M48 160h252M48 188h252M48 216h252M48 244h252M48 272h252" stroke="#c4cefb" stroke-width="2"/><path d="M256 152h-96M256 180h-150M256 208h-120M256 236h-164M256 264h-74" stroke="#2438b8" stroke-width="5" stroke-linecap="round" stroke-dasharray="34 9 52 8 20 10"/><g fill="none" stroke="#d3142f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M196 40C160 26 92 30 72 62c-16 30 20 52 74 52 52 0 84-20 78-46-6-24-52-34-92-28"/><path d="M62 154l8 9 16-20M62 210l8 9 16-20M62 238l8 9 16-20"/></g><text x="148" y="90" text-anchor="middle" direction="ltr" font-family="Alexandria,sans-serif" font-weight="700" font-size="42" fill="#d3142f">18.50</text></g></svg>`;
 
 export const header = (href, crumb) => `<nav class="wrap" aria-label="الرئيسية"><a class="brand" href="${href('')}">معدلي</a>${crumb ? `<a href="${href('')}">تغيير الدولة</a>` : ''}</nav>`;
-export const footer = href => `<footer><div class="wrap"><div class="links">${PAGES.map(p => `<a href="${href(p.path)}">${p.name}، ${COUNTRIES.find(c => c[0] === p.country)[1]}</a>`).join('')}</div>
+export const footer = href => `<footer><div class="wrap"><div class="links">${PAGES.map(p => `<a href="${href(p.path)}">${p.name}، ${COUNTRIES.find(c => c[0] === p.country)[1]}</a>`).join('')}${HUBS.map(x => href(x.path).startsWith('#') ? '' : `<a href="${href(x.path)}">${x.name}</a>`).join('')}${href('privacy').startsWith('#') ? '' : `<a href="${href('privacy')}">الخصوصية</a>`}</div>
 <p>النتائج للاسترشاد فقط، والمعدل الرسمي يصدر عن مؤسستك. موقع مستقل لا يتبع أي وزارة أو جامعة. علاماتك تُحفظ في متصفحك فقط. آخر مراجعة للقواعد: ${VERIFIED}.</p></div></footer>`;
+
+const cards = (list, href, attrs = '') => `<ul class="tools"${attrs}>${list.map(p => `<li><a href="${href(p.path)}"><span><strong>${p.name}</strong>${p.short}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a></li>`).join('')}</ul>`;
+const sections = p => `<div class="wrap about">${p.about.map(([h, b]) => `<section><h2>${h}</h2>${b}</section>`).join('')}</div>`;
+export const textPage = (p, href) => `<header class="band">${header(href, true)}<div class="wrap intro hub"><h1>${p.h1}</h1><p>${p.lead}</p>${p.country ? cards(PAGES.filter(x => x.country === p.country), href) : ''}</div></header>
+<main>${sections(p)}</main>`;
 
 export const home = href => `<header class="band">${header(href)}<div class="wrap cols" data-home><div><h1>احسب معدلك بقواعد بلدك</h1><p class="lead">اختر دولتك، ثم الحاسبة. مجاني وبلا تسجيل.</p>
 <div class="pick" role="group" aria-label="اختر دولتك">${COUNTRIES.map(([c, n], i) => `<button type="button" id="pick-${c}" data-pick="${c}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
-${COUNTRIES.map(([c, n]) => `<ul class="tools" data-list="${c}" aria-label="حاسبات ${n}">${PAGES.filter(p => p.country === c).map(p => `<li><a href="${href(p.path)}"><span><strong>${p.name}</strong>${p.short}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a></li>`).join('')}</ul>`).join('')}
+${COUNTRIES.map(([c, n]) => cards(PAGES.filter(p => p.country === c), href, ` data-list="${c}" aria-label="حاسبات ${n}"`)).join('')}
 <p class="soon">قريبًا: ${SOON.join('، ')}.</p></div>${PAPER}</div></header>
 <main class="wrap about"><section><h2>كم أحتاج؟</h2><p>كل حاسبة تخبرك بالعلامة المطلوبة في المواد المتبقية لتصل إلى هدفك.</p></section><section><h2>قواعد كل بلد</h2><p>المعاملات والتقديرات تختلف بين الدول والجامعات، ومصادرها مذكورة أسفل كل حاسبة.</p></section><section><h2>علاماتك لك</h2><p>تُحفظ في متصفحك لتكمل لاحقًا، ولا تُرسل إلى أي جهة.</p></section></main>`;
 
@@ -64,4 +94,4 @@ export const toolPage = (p, href) => `<header class="band">${header(href, true)}
 <main><div class="wrap tool" data-tool="${p.tool}" data-country="${p.country}" data-name="${p.name}"><form aria-label="${p.name}"><p>يحتاج هذا الحساب إلى تفعيل JavaScript.</p></form>
 <div class="acts"><button type="button" data-copy>نسخ النتيجة</button><button type="button" data-clear>مسح العلامات</button></div>
 <aside class="result" aria-label="النتيجة"><div class="mark">${CIRCLE}<span class="score" aria-live="polite">–</span></div><h2>أدخل علاماتك</h2><p></p></aside></div>
-<div class="wrap about">${p.about.map(([h, b]) => `<section><h2>${h}</h2>${b}</section>`).join('')}</div></main>`;
+<div class="wrap about">${p.about.map(([h, b]) => `<section><h2>${h}</h2>${b}</section>`).join('')}<section><h2>حاسبات أخرى</h2><ul>${PAGES.filter(x => x !== p).sort((x, y) => (y.country === p.country) - (x.country === p.country)).map(x => `<li><a href="${href(x.path)}">${x.h1}</a></li>`).join('')}</ul></section></div></main>`;

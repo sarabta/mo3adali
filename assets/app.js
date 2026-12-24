@@ -1,5 +1,5 @@
-import { BAC, BEM, DZ_BANDS, UNIS, TAWJIHI, ADMIT, ADMIT_PARTS } from './data.js';
-import { parseMark, round, ceil, band, weighted, neededMark, gpa, neededGpa, tawjihi, neededTawjihi } from './calc.js';
+import { BAC, BEM, DZ_BANDS, UNIS, TAWJIHI, ADMIT, ADMIT_PARTS, TERM, ltr } from './data.js';
+import { parseMark, round, ceil, band, weighted, neededMark, gpa, neededGpa, tawjihi, neededTawjihi, term } from './calc.js';
 
 const KEY = 'moaddali:';
 const store = {
@@ -36,15 +36,15 @@ function dzResult(s, r, passText) {
   const pass = round(r.average) >= 10;
   return { value: fmt(r.average), title: band(DZ_BANDS, r.average), pass, text: `مجموع النقاط ${fmt(r.points + r.bonus)} على ${r.total}. ${pass ? passText : `ينقصك ${fmt(10 - r.average)} للوصول إلى 10.`}` };
 }
-function dzNeed(s, r) {
+function dzNeed(s, r, left = 'المواد المتبقية') {
   const t = read(s, 'target', 20);
   if (t == null) return '';
-  if (r.average == null) return 'أدخل علامة واحدة على الأقل، واترك المواد المتبقية فارغة.';
-  if (r.complete) return r.average >= t ? 'معدلك الحالي يحقق هدفك.' : `كل المواد مُدخلة. ينقصك ${fmt(t - r.average)}. امسح علامات المواد التي ما زالت أمامك لنحسب المطلوب فيها.`;
+  if (r.average == null) return `أدخل علامة واحدة على الأقل، واترك ${left} فارغة.`;
+  if (r.complete) return r.average >= t ? 'معدلك الحالي يحقق هدفك.' : `كل العلامات مُدخلة. ينقصك ${fmt(t - r.average)}. امسح العلامات التي ما زالت أمامك لنحسب المطلوب فيها.`;
   const n = neededMark(r, t);
   if (n <= 0) return 'هدفك مضمون حتى لو حصلت على صفر في الباقي.';
-  if (n > 20) return `غير ممكن حسابيًا: تحتاج ${fmt(ceil(n))} من 20 في كل مادة متبقية.`;
-  return `تحتاج <b>${fmt(ceil(n))}</b> من 20 في المتوسط في المواد المتبقية.`;
+  if (n > 20) return `غير ممكن حسابيًا: تحتاج ${fmt(ceil(n))} من 20 في ${left}.`;
+  return `تحتاج <b>${fmt(ceil(n))}</b> من 20 في المتوسط في ${left}.`;
 }
 
 const TOOLS = {
@@ -70,12 +70,12 @@ const TOOLS = {
   },
   gpa: {
     init: c => ({ uni: Object.keys(UNIS).find(k => (UNIS[k].country ?? 'jordan') === c), next: '15', rows: [{ h: '3' }, { h: '3' }, { h: '3' }, { h: '3' }, { h: '3' }] }),
-    form(s, c) {
+    form(s, c, fixed) {
       const u = UNIS[s.uni], list = Object.entries(UNIS).filter(([, v]) => (v.country ?? 'jordan') === c), again = u.repeat && s.rep;
       const grade = (i, k, label) => u.grades
-        ? `<select id="${k}${i}" data-row="${i}" data-f="${k}" aria-label="${label}"><option value="">–</option>${opts(u.grades.map(([n, , t]) => [n, t ?? n]), s.rows[i][k])}</select>`
+        ? `<select id="${k}${i}" data-row="${i}" data-f="${k}" aria-label="${label}"><option value="">–</option>${opts(u.grades.map(([n, , t]) => [n, ltr(t ?? n)]), s.rows[i][k])}</select>`
         : `<input id="${k}${i}" data-row="${i}" data-f="${k}" data-max="${u.max}" type="text" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="–" aria-label="${label} من ${u.max}" value="${esc(s.rows[i][k])}">`;
-      return field(c === 'saudi' ? 'نظام المعدل' : 'الجامعة', `<select id="uni" data-k="uni" data-draw>${opts(list.map(([k, v]) => [k, v.name]), s.uni)}</select>`, 'wide')
+      return (fixed ? '' : field(c === 'saudi' ? 'الجامعة أو نظام المعدل' : 'الجامعة', `<select id="uni" data-k="uni" data-draw>${opts(list.map(([k, v]) => [k, v.name]), s.uni)}</select>`, 'wide'))
         + `<div class="pair">${field(`المعدل التراكمي السابق (من ${u.max})`, mark(s, 'prevGpa', 'المعدل التراكمي السابق', u.max))}
           ${field('الساعات المقطوعة سابقًا', mark(s, 'prevHours', 'الساعات السابقة', 300))}</div><p class="note">اتركهما فارغين إن كان هذا فصلك الأول.</p>${u.repeat ? `<label class="check"><input type="checkbox" id="rep" data-k="rep" data-draw${s.rep ? ' checked' : ''}><span>عندي مادة معادة هذا الفصل</span></label>` : ''}
         <div class="sheet"><div class="row course head"><span>المادة</span><span>الساعات</span><span>العلامة</span><span></span></div>
@@ -106,6 +106,28 @@ const TOOLS = {
       const missOld = prev && rows.some(x => x.again && x.old == null) ? ' اختر العلامة القديمة للمادة المعادة.' : '';
       return { value: fmt(r.cumulative), title: band(u.bands, r.cumulative) || (prev ? 'المعدل التراكمي' : 'معدل الفصل'),
         text: `${prev ? `المعدل التراكمي بعد ${r.hours} ساعة.` : 'المعدل التراكمي هو معدل الفصل نفسه.'}${r.term != null ? ` معدل هذا الفصل ${fmt(r.term)}.` : ''}${missOld}${waiting}`, need };
+    },
+  },
+  term: {
+    init: () => ({ lvl: 'm4', target: '10' }),
+    form(s) {
+      const L = TERM[s.lvl], sec = L.stage === 's';
+      const cell = (k, x, label, on) => `<label><small>${label}</small>${mark(s, `${k}_${x.id}`, `${label}، ${x.name}`, 20, on ? '' : 'disabled')}</label>`;
+      return field('السنة أو الشعبة', `<select id="lvl" data-k="lvl" data-draw>${opts(Object.entries(TERM).map(([k, v]) => [k, v.name]), s.lvl)}</select>`, 'wide')
+        + `<p class="note">اترك العلامات التي لم تصلك بعد فارغة.${sec ? ' خانة «تطبيقي» للأعمال التطبيقية أو التعبير الشفهي، اتركها فارغة إن لم تكن للمادة.' : ''}</p><div class="sheet">
+        ${L.subjects.map(x => { const on = isOn(s, x), w = `w_${s.lvl}_${x.id}`; return `<div class="sub${on ? '' : ' off'}"><div class="top">${x.optional ? `<label class="check"><input type="checkbox" id="on_${x.id}" data-on="${x.id}"${on ? ' checked' : ''}><span>${x.name}<small>${x.hint}</small></span></label>` : `<strong>${x.name}</strong>`}
+          ${on ? `<b data-sub="${x.id}"></b><label class="coef"><small>المعامل</small><input id="${w}" data-k="${w}" data-max="20" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" dir="ltr" aria-label="معامل ${x.name}" value="${esc(s[w] ?? x.weight)}"></label>` : ''}</div>
+          ${on ? `<div class="marks">${cell('e', x, 'التقويم', on)}${cell('d', x, 'الفرض', on)}${sec && x.tp ? cell('p', x, 'تطبيقي', on) : ''}${cell('x', x, 'الاختبار', on)}</div>` : ''}</div>`; }).join('')}</div>
+        <div class="pair">${field('المطالعة (اختياري)', mark(s, 'read', 'المطالعة', 20))}${field('المشاريع (اختياري)', mark(s, 'proj', 'المشاريع', 20))}</div>`
+        + targetBox(s, 20, 'كم أحتاج في الاختبارات؟', 'اترك الاختبارات القادمة فارغة، واكتب المعدل الذي تريده.');
+    },
+    calc(s) {
+      const L = TERM[s.lvl], list = L.subjects.filter(x => isOn(s, x)), v = k => read(s, k, 20);
+      const r = term(L.stage, list.map(x => ({ nodev: x.nodev, weight: v(`w_${s.lvl}_${x.id}`) ?? x.weight, ev: v('e_' + x.id), dev: v('d_' + x.id), tp: x.tp ? v('p_' + x.id) : null, exam: v('x_' + x.id) })), [v('read'), v('proj')]);
+      const subs = Object.fromEntries(list.map((x, i) => [x.id, r.averages[i] == null ? '' : fmt(r.averages[i])])), need = dzNeed(s, r, 'العلامات المتبقية');
+      if (r.average == null) return { ...idle, need, subs };
+      if (!r.complete) return { value: fmt(r.average), title: 'معدل مؤقت', text: 'محسوب من العلامات التي أدخلتها فقط.', need, subs };
+      return { ...dzResult(s, r, ''), title: 'المعدل الفصلي', text: `مجموع النقاط ${fmt(r.points + r.bonus)} على ${round(r.total)}.`, need, subs };
     },
   },
   admit: {
@@ -160,13 +182,15 @@ const TOOLS = {
 };
 
 function mount(root) {
-  const id = root.dataset.tool, T = TOOLS[id], land = root.dataset.country, slot = id === 'gpa' && land !== 'jordan' ? `gpa-${land}` : id;
+  const id = root.dataset.tool, T = TOOLS[id], land = root.dataset.country, fixed = root.dataset.uni, slot = fixed ? `gpa-u-${fixed}` : id === 'gpa' && land !== 'jordan' ? `gpa-${land}` : id;
   let s = { ...T.init(land), ...(store.get(slot) ?? {}) }, undo = null;
   if (s.uni && !UNIS[s.uni]) s = T.init(land);
+  if (fixed) s.uni = fixed;
+  if (s.lvl && !TERM[s.lvl]) s = T.init(land);
   if (s.rows?.some(r => r.r)) s.rep ??= true;
   const form = root.querySelector('form'), out = root.querySelector('.result');
   const $ = q => root.querySelector(q);
-  const draw = () => { const f = form.contains(document.activeElement) ? document.activeElement.id : null; form.innerHTML = T.form(s, land); update(); if (f) form.querySelector('#' + CSS.escape(f))?.focus(); };
+  const draw = () => { const f = form.contains(document.activeElement) ? document.activeElement.id : null; form.innerHTML = T.form(s, land, fixed); update(); if (f) form.querySelector('#' + CSS.escape(f))?.focus(); };
   function update() {
     form.querySelectorAll('[data-max]').forEach(i => { const bad = Number.isNaN(parseMark(i.value, +i.dataset.max)); i.toggleAttribute('data-bad', bad); i.setAttribute('aria-invalid', bad); });
     const r = T.calc(s), bad = form.querySelector('[data-bad]');
@@ -176,6 +200,7 @@ function mount(root) {
     out.querySelector('p').textContent = bad ? `القيمة يجب أن تكون رقمًا بين 0 و${bad.dataset.max}.` : r.text;
     if ($('#need')) $('#need').innerHTML = r.need ?? '';
     if ($('#rescue')) $('#rescue').innerHTML = r.rescue ?? '';
+    form.querySelectorAll('[data-sub]').forEach(o => { o.textContent = r.subs?.[o.dataset.sub] ?? ''; });
     store.set(slot, s);
   }
   form.addEventListener('input', () => { globalThis.gtag?.('event', 'use_calculator', { calculator: root.dataset.country + '_' + id }); }, { once: true }); // اسم الحاسبة فقط، دون أي علامة
@@ -206,7 +231,7 @@ function mount(root) {
   const clear = root.querySelector('[data-clear]');
   clear.addEventListener('click', () => {
     if (undo) { s = undo; undo = null; clear.textContent = 'مسح العلامات'; }
-    else { undo = s; const keep = {}; for (const k of ['stream', 'uni', 'fld', 'mode', 'adm', 'w_hs', 'w_qudrat', 'w_tahsili', 'w_step']) if (s[k]) keep[k] = s[k]; s = { ...T.init(land), ...keep }; clear.textContent = 'تراجع عن المسح'; }
+    else { undo = s; const keep = {}; for (const k in s) if (['stream', 'uni', 'fld', 'mode', 'adm', 'lvl'].includes(k) || /^(w|on)_/.test(k)) keep[k] = s[k]; s = { ...T.init(land), ...keep }; clear.textContent = 'تراجع عن المسح'; }
     draw();
   });
   form.addEventListener('input', () => { if (undo) { undo = null; clear.textContent = 'مسح العلامات'; } });

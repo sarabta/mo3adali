@@ -1,9 +1,9 @@
-import { VERIFIED, BAC, BEM, UNIS, SA_SCALE, TAWJIHI, ADMIT } from './data.js';
+import { VERIFIED, BAC, BEM, UNIS, SA_SCALE, TAWJIHI, ADMIT, TERM, ltr } from './data.js';
 export const COUNTRIES = [['jordan', 'الأردن'], ['algeria', 'الجزائر'], ['saudi', 'السعودية'], ['palestine', 'فلسطين'], ['kuwait', 'الكويت']];
 const li = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
 const link = (u, t) => `<a href="${u}" rel="noopener">${t}</a>`;
 
-const table = (head, rows) => `<div class="scroll" tabindex="0" role="region" aria-label="جدول"><table><thead><tr>${head.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((x, i) => i ? `<td>${x}</td>` : `<th scope="row">${x}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const table = (head, rows) => `<div class="scroll" tabindex="0" role="region" aria-label="جدول"><table><thead><tr>${head.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((x, i) => i ? `<td>${ltr(x)}</td>` : `<th scope="row">${ltr(x)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 // جداول تُبنى من data.js نفسه، فلا تختلف عن الحاسبة
 const bacIds = [...new Map(Object.values(BAC).flatMap(s => s.subjects.map(x => [x.id, x.name])))].sort((a, b) => ['sport', 'amazigh'].indexOf(a[0]) - ['sport', 'amazigh'].indexOf(b[0]));
 const bacTable = table(['المادة', ...Object.values(BAC).map(s => s.name)], bacIds.map(([id, name]) => [name, ...Object.values(BAC).map(s => s.subjects.find(x => x.id === id)?.weight ?? '–')]));
@@ -13,6 +13,9 @@ const joTable = table(['الجامعة الأردنية', 'النقاط', 'جا�
 const tjTable = table(['مبحث الحادي عشر', 'العلامة العظمى'], [...TAWJIHI.first.map(x => [x.name, x.max]), ['كل مبحث من مباحث الثاني عشر الأربعة', TAWJIHI.secondMax]]);
 const letters = u => table(['الرمز', 'النقاط'], UNIS[u].grades.map(g => [g[0], g[1].toFixed(2)]));
 const admitTable = table(['الجامعة', 'الثانوية', 'القدرات', 'التحصيلي', 'STEP', 'العام'], Object.values(ADMIT).filter(a => a.w).map(a => [a.name, ...a.w.map(x => x ? x + '%' : '–'), a.year]));
+const midTable = (l => table(['المادة', ...l.map(k => TERM[k].name)], TERM.m1.subjects.map((x, i) => [x.name, ...l.map(k => TERM[k].subjects[i].weight)])))(['m1', 'm2', 'm3', 'm4']);
+const secIds = ks => [...new Map(ks.flatMap(k => TERM[k].subjects.map(x => [x.id, x.name])))];
+const secTable = ks => table(['المادة', ...ks.map(k => TERM[k].name.replace(/^\d ثانوي، /, ''))], secIds(ks).map(([id, n]) => [n, ...ks.map(k => TERM[k].subjects.find(x => x.id === id)?.weight ?? '–')]));
 
 export const PAGES = [
   { path: 'jordan/gpa', id: 'jordan-gpa', tool: 'gpa', country: 'jordan', name: 'المعدل التراكمي',
@@ -48,6 +51,23 @@ export const PAGES = [
       ['هل تغيرت معاملات بكالوريا 2027؟', '<p>لا. أُعلنت معاملات جديدة في 28 جويلية 2026، ثم ألغاها القرار رقم 36 المؤرخ في 9 سبتمبر 2026، وبقي العمل بالقرار 186 لسنة 2006.</p><p>انتبه: ما زالت بعض المواقع تعرض المعاملات الملغاة، مثل الفيزياء 4 والإنجليزية 3 في العلوم التجريبية.</p>'],
       ['لماذا يختلف مجموع المعاملات؟', '<p>المجموع في العلوم التجريبية 30. يصبح 32 لمن يمتحن في الأمازيغية، و29 للمعفى من التربية البدنية.</p>'],
       ['المصادر', li([link('https://www.bac-story.com/bac-2027-curriculum-changes', 'نص القرار 36 ومعاملات القرار 186 لكل شعبة، BAC STORY'), link('https://eddirasa.com/ministerial-decision-36-regulating-secondary-education/', 'خبر إلغاء تعديل المعاملات، موقع الدراسة'), link('https://eddirasa.com/average-bac-calcul/', 'معاملات الشعب، موقع الدراسة')])],
+    ] },
+  { path: 'algeria/term', id: 'algeria-term', tool: 'term', country: 'algeria', name: 'المعدل الفصلي',
+    short: 'المتوسط والثانوي، كل السنوات والشعب',
+    h1: 'حساب المعدل الفصلي في الجزائر', title: 'حساب المعدل الفصلي للمتوسط والثانوي 2027 الجزائر | معدلي',
+    desc: 'احسب معدل الفصل من 1 متوسط إلى 3 ثانوي بالتقويم والفرض والاختبار والمعاملات، واعرف كم تحتاج في الاختبارات القادمة.',
+    lead: 'اختر سنتك، أدخل علاماتك، واعرف كم تحتاج في الاختبارات.',
+    about: [
+      ['معدل المادة في المتوسط', '<p>((التقويم + الفرض) ÷ 2 + الاختبار × 2) ÷ 3</p><p>مثال: تقويم 14 وفرض 12 واختبار 10: (13 + 20) ÷ 3 = 11.</p>'],
+      ['معدل المادة في الثانوي', '<p>(التقويم + الفرض + الاختبار × 2) ÷ 4</p><p>إذا كانت للمادة علامة أعمال تطبيقية أو تعبير شفهي، أضفها واقسم على 5.</p><p>تنشر بعض المواقع قسمة على 3 أو على 6 في الثانوي. إن اختلف كشفك عن نتيجتنا، فاعتمد كشفك.</p>'],
+      ['المعدل الفصلي والسنوي', '<p>اضرب معدل كل مادة في معاملها، اجمع النواتج، ثم اقسم على مجموع المعاملات. المعدل السنوي هو مجموع الفصول الثلاثة ÷ 3.</p>'],
+      ['المطالعة والمشاريع', '<p>لا معامل لهما. تُضاف النقاط التي فوق 10 فقط إلى المجموع. إذا كانت لديك علامتا فرض، أدخل متوسطهما.</p>'],
+      ['معاملات المتوسط', midTable, 'wide'],
+      ['معاملات السنة الأولى ثانوي', secTable(['s1st', 's1l'])],
+      ['معاملات السنة الثانية ثانوي', secTable(['s2science', 's2math', 's2tech', 's2gestion', 's2letters', 's2languages']), 'wide'],
+      ['معاملات السنة الثالثة ثانوي', '<p>هي معاملات البكالوريا نفسها، وتجدها في صفحة معدل البكالوريا.</p>'],
+      ['المعامل عندي مختلف', '<p>عدّله في خانة «المعامل» بجانب المادة. تختلف المواقع في معامل الإنجليزية للمتوسط، فراجع كشفك.</p>'],
+      ['المصادر', li([link('https://eddirasa.com/average/', 'صيغ المعدل والمعاملات لكل سنة، موقع الدراسة'), link('https://raji3dz.com/4am/calcul-moyenne/', 'صيغة المتوسط، راجع ديزاد')]) + '<p>مصادر غير رسمية. لم نتمكن من قراءة نص المنشور الوزاري رقم 522 لسنة 2026.</p>'],
     ] },
   { path: 'algeria/bem', id: 'algeria-bem', tool: 'bem', country: 'algeria', name: 'معدل شهادة التعليم المتوسط',
     short: 'البيام BEM، مع معدل الانتقال',
@@ -113,6 +133,58 @@ export const PAGES = [
     ] },
 ];
 
+// صفحة لكل جامعة تأكدنا من قواعدها
+const uni = (country, slug, key, name, max, short, extra) => ({ path: `${country}/${slug}`, id: `uni-${key}`, tool: 'gpa', uni: key, country, name, short,
+  h1: `حساب معدل ${name}`, title: `حساب معدل ${name}: التراكمي والفصلي من ${max} | معدلي`,
+  desc: `احسب معدلك التراكمي والفصلي في ${name} من ${max}، واعرف تقديرك والمعدل الذي تحتاجه في ساعاتك القادمة.`,
+  lead: 'أدخل علاماتك وساعاتك، وشاهد معدلك وتقديرك فورًا.', about: extra });
+const bandTable = u => { const b = UNIS[u].bands, max = UNIS[u].max, f = x => max === 100 ? String(x) : x.toFixed(2); return table(['التقدير', 'المعدل'], b.filter(x => x[0]).map(([m, n], i) => [n, i ? `${f(m)} إلى أقل من ${f(b[i - 1][0])}` : `${f(m)} فأكثر`])); };
+const sa = i => table(['الدرجة', 'الرمز', 'النقاط'], SA_SCALE.map(r => [r[1], r[0], r[i].toFixed(2)]));
+const how = (a, b, hrs) => `<p>اضرب نقاط كل مادة في ساعاتها، اجمع النواتج، ثم اقسم على مجموع الساعات.</p><p>مثال: مادتان من 3 ساعات بعلامتي ${a} و${b}، المعدل (${a * 3} + ${b * 3}) ÷ 6 = ${hrs}.</p>`;
+PAGES.push(
+  uni('jordan', 'university-of-jordan', 'ju', 'الجامعة الأردنية', 4, 'من 4، مع المادة المعادة', [
+    ['كيف يُحسب المعدل؟', how(4, 3, '3.50')], ['نقاط العلامات', letters('ju')], ['التقدير حسب المعدل', bandTable('ju')],
+    ['المادة المعادة', '<p>تحل العلامة الجديدة محل القديمة، ولا تتكرر ساعات المادة. اختر «عندي مادة معادة» وأدخل العلامتين.</p>'],
+    ['المصادر', li([link('https://registration.ju.edu.jo/Documents/daleel.pdf', 'تعليمات منح درجة البكالوريوس، الجامعة الأردنية') + ' (نسخة محدّثة عام 2015، ولم نجد أحدث منها)'])]]),
+  uni('jordan', 'yarmouk', 'yarmouk', 'جامعة اليرموك', 100, 'بنظام المئة', [
+    ['كيف يُحسب المعدل؟', how(80, 70, '75')], ['التقدير حسب المعدل', bandTable('yarmouk')],
+    ['معدل أقل من 60', '<p>يوضع الطالب تحت المراقبة إذا نقص معدله التراكمي عن 60 في نهاية أي فصل، باستثناء فصله الأول والفصل الصيفي.</p>'],
+    ['المساق المعاد', '<p>تختلف القاعدة حسب سنة القبول: في بعض الحالات تُحسب العلامة الأعلى، وفي غيرها الأخيرة. اسأل دائرة القبول والتسجيل عن دفعتك.</p>'],
+    ['المصادر', li([link('https://admreg.yu.edu.jo/index.php/gard', 'نظام العلامات، جامعة اليرموك'), link('https://www.yu.edu.jo/studentguide/53/', 'دليل الطالب، جامعة اليرموك')])]]),
+  uni('jordan', 'petra', 'petra', 'جامعة البترا', 4, 'من 4', [
+    ['كيف يُحسب المعدل؟', how(4, 3, '3.50')], ['نقاط العلامات', letters('petra')], ['التقدير حسب المعدل', bandTable('petra')],
+    ['المصادر', li([link('https://www.uop.edu.jo/Ar/AdmissionsAndRegistration/Pages/GradingAssessmentSystem.aspx', 'نظام العلامات، جامعة البترا') + '، لطلبة 2005/2006 وما بعد'])]]),
+  uni('saudi', 'ksu', 'ksu', 'جامعة الملك سعود', 5, 'من 5', [
+    ['كيف يُحسب المعدل؟', '<p>اضرب وزن كل تقدير في ساعات المقرر، اجمع النقاط، ثم اقسم على مجموع الساعات.</p><p>مثال اللائحة: 48.25 نقطة في 12 ساعة تعطي 4.02 من 5.</p>'], ['سلم التقديرات', sa(3)], ['التقدير حسب المعدل', bandTable('ksu')],
+    ['مرتبة الشرف', '<p>الأولى من 4.75 إلى 5.00، والثانية من 4.25 إلى أقل من 4.75 عند التخرج، مع شروط أخرى في اللائحة.</p>'],
+    ['إعادة المقرر', '<p>يمكن إعادة مقرر تقديره أقل من ج خلال فصلين دراسيين، وبحد أقصى 3 مقررات. يدخل التقديران في المعدل، فأدخل المقرر المعاد كأي مقرر جديد.</p>'],
+    ['المصادر', li([link('https://dar.ksu.edu.sa/sites/dar.ksu.edu.sa/files/2024-09/regulation446.pdf', 'لائحة الشؤون الدراسية، جامعة الملك سعود')])]]),
+  uni('saudi', 'kfupm', 'kfupm', 'جامعة الملك فهد للبترول والمعادن', 4, 'من 4', [
+    ['كيف يُحسب المعدل؟', how(4, 3, '3.50')], ['سلم التقديرات', sa(4)], ['التقدير حسب المعدل', bandTable('kfupm')],
+    ['مرتبة الشرف', '<p>الأولى لمن يتخرج بمعدل من 3.75 إلى 4.00.</p>'],
+    ['إعادة المقرر', '<p>تجب إعادة المقرر الإلزامي عند الرسوب، ويمكن إعادة مقرر تقديره D أو D+. تدخل كل التقديرات في المعدل، فأدخل المقرر المعاد كأي مقرر جديد.</p>'],
+    ['المصادر', li([link('https://bulletin.kfupm.edu.sa/academic-regulations/undergraduate-regulations/', 'لائحة البكالوريوس، جامعة الملك فهد')])]]),
+  uni('saudi', 'jouf', 'jouf', 'جامعة الجوف', 5, 'من 5، والأعلى في المقرر المعاد', [
+    ['كيف يُحسب المعدل؟', how(5, 4, '4.50')], ['سلم التقديرات', sa(3)], ['التقدير حسب المعدل', bandTable('jouf')],
+    ['كم ساعة يمكنني تسجيلها؟', '<p>بمعدل أقل من 2: حتى 14 وحدة. من 2 إلى أقل من 3.75: حتى 17. من 3.75: حتى 20.</p>'],
+    ['المقرر المعاد', '<p>يدخل التقدير الأعلى فقط في المعدل. اختر «عندي مادة معادة» وأدخل التقديرين.</p>'],
+    ['مرتبة الشرف', '<p>الأولى من 4.75، والثانية من 4.25 إلى أقل من 4.75، مع شروط أخرى في اللائحة.</p>'],
+    ['المصادر', li([link('https://ju.edu.sa/ar/study-and-examinations-regulations-undergraduate', 'لائحة الدراسة والاختبارات، جامعة الجوف')])]]),
+  uni('palestine', 'najah', 'najah', 'جامعة النجاح الوطنية', 4, 'من 4، والأعلى في المساق المعاد', [
+    ['كيف يُحسب المعدل؟', how(4, 3, '3.50')],
+    ['نقاط العلامات', table(['العلامة المئوية', 'الرمز', 'النقاط'], UNIS.najah.grades.map((g, i) => [['90–100', '88–89.99', '85–87.99', '80–84.99', '76–79.99', '72–75.99', '70–71.99', '65–69.99', '63–64.99', '60–62.99', '45–59.99', '0–44.99'][i], g[0], g[1].toFixed(2)]))],
+    ['التقدير حسب المعدل', bandTable('najah') + '<p>لكلية الطب حدود مختلفة: جيد من 2.50 ومقبول من 2.00.</p>'],
+    ['المساق المعاد', '<p>يمكن إعادة مساق رسبت فيه أو حصلت فيه على C، وتُحتسب العلامة الأعلى. اختر «عندي مادة معادة» وأدخل العلامتين.</p>'],
+    ['المصادر', li([link('https://www.najah.edu/ar/academic/admissions/marks/', 'تدريج العلامات، جامعة النجاح'), link('https://www.najah.edu/ar/faq/undergraduate/', 'إعادة المساقات، جامعة النجاح')])]]),
+  uni('palestine', 'ppu', 'ppu', 'جامعة بوليتكنك فلسطين', 100, 'من 100، مع المساق المعاد', [
+    ['كيف يُحسب المعدل؟', how(85, 75, '80')], ['التقدير حسب المعدل', bandTable('ppu') + '<p>يشترط «امتياز عالٍ» معدل 90 فأكثر في التخصص أيضًا.</p>'],
+    ['المساق المعاد', '<p>تدخل العلامة الثانية في المعدل وتُحذف الأولى، حتى لو كانت الثانية أقل. تظهر العلامتان في الكشف.</p>'],
+    ['التقريب', '<p>تقرّب الجامعة المعدل إلى منزلة عشرية واحدة: 79.46 تظهر 79.5.</p>'],
+    ['المصادر', li([link('https://dar.ppu.edu/ar/university-laws/583', 'تعليمات الدراسة لدرجة البكالوريوس، بوليتكنك فلسطين')])]]),
+);
+const HUB_UNIS = c => PAGES.filter(p => p.uni && p.country === c);
+for (const c of ['jordan', 'saudi', 'palestine']) { const p = PAGES.find(x => x.path === c + '/gpa'); p.unis = HUB_UNIS(c); }
+
 /** صفحات الدول: روابط داخلية وصفحة هبوط لكل بلد */
 export const HUBS = [
   { path: 'jordan', country: 'jordan', name: 'حاسبات الأردن', h1: 'حساب المعدل في الأردن', title: 'حساب المعدل في الأردن: التراكمي والتوجيهي | معدلي',
@@ -122,10 +194,11 @@ export const HUBS = [
       ['في الجامعة', '<p>تستخدم الجامعة الأردنية وجامعة البترا نظام 4 نقاط، وتستخدم جامعة اليرموك نظام المئة. لذلك تختلف طريقة إدخال العلامات من جامعة إلى أخرى.</p>'],
       ['في التوجيهي', '<p>لجيل 2008 و2009 يتوزع المعدل على سنتين: 30% للحادي عشر و70% للثاني عشر.</p>'],
     ] },
-  { path: 'algeria', country: 'algeria', name: 'حاسبات الجزائر', h1: 'حساب المعدل في الجزائر', title: 'حساب المعدل في الجزائر: البكالوريا والبيام 2027 | معدلي',
-    desc: 'حاسبات المعدل للتلاميذ في الجزائر: معدل البكالوريا لجميع الشعب ومعدل شهادة التعليم المتوسط BEM بالمعاملات، مع العلامة المطلوبة لهدفك.',
-    lead: 'للبكالوريا أو البيام، اختر الحاسبة وابدأ.',
+  { path: 'algeria', country: 'algeria', name: 'حاسبات الجزائر', h1: 'حساب المعدل في الجزائر', title: 'حساب المعدل في الجزائر: الفصلي والبكالوريا والبيام 2027 | معدلي',
+    desc: 'حاسبات المعدل للتلاميذ في الجزائر: المعدل الفصلي للمتوسط والثانوي، ومعدل البكالوريا لجميع الشعب ومعدل شهادة التعليم المتوسط BEM بالمعاملات، مع العلامة المطلوبة لهدفك.',
+    lead: 'للفصل أو البكالوريا أو البيام، اختر الحاسبة وابدأ.',
     about: [
+      ['المعدل الفصلي', '<p>لكل سنوات المتوسط والثانوي، من التقويم والفرض والاختبار.</p>'],
       ['البكالوريا', '<p>لكل شعبة معاملاتها، والنجاح من 10 على 20. معاملات دورة 2027 لم تتغير بعد إلغاء التعديل في 9 سبتمبر 2026.</p>'],
       ['شهادة التعليم المتوسط', '<p>يُقسم المجموع على 25، وتضيف التربية التشكيلية أو الموسيقية النقاط التي فوق 10 فقط.</p>'],
     ] },
@@ -163,10 +236,10 @@ const CIRCLE = '<svg viewBox="0 0 190 150" aria-hidden="true"><path d="M150 26C1
 const PAPER = `<svg class="paper" viewBox="0 0 360 330" role="img" aria-label="ورقة امتحان عليها علامة 18.50 بدائرة حمراء"><g transform="rotate(-5 180 165)"><path d="M62 34h252v282H62z" fill="#101a6b" opacity=".45"/><path d="M48 18h252v282H48z" fill="#fff"/><path d="M270 18v282" stroke="#ff9aa8" stroke-width="2"/><path d="M48 132h252M48 160h252M48 188h252M48 216h252M48 244h252M48 272h252" stroke="#c4cefb" stroke-width="2"/><path d="M256 152h-96M256 180h-150M256 208h-120M256 236h-164M256 264h-74" stroke="#2438b8" stroke-width="5" stroke-linecap="round" stroke-dasharray="34 9 52 8 20 10"/><g fill="none" stroke="#d3142f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M196 40C160 26 92 30 72 62c-16 30 20 52 74 52 52 0 84-20 78-46-6-24-52-34-92-28"/><path d="M62 154l8 9 16-20M62 210l8 9 16-20M62 238l8 9 16-20"/></g><text x="148" y="90" text-anchor="middle" direction="ltr" font-family="Alexandria,sans-serif" font-weight="700" font-size="42" fill="#d3142f">18.50</text></g></svg>`;
 
 export const header = (href, crumb) => `<nav class="wrap" aria-label="الرئيسية"><a class="brand" href="${href('')}">معدلي</a>${crumb ? `<a href="${href('')}">تغيير الدولة</a>` : ''}</nav>`;
-export const footer = href => `<footer><div class="wrap"><div class="links">${PAGES.map(p => `<a href="${href(p.path)}">${p.name}، ${COUNTRIES.find(c => c[0] === p.country)[1]}</a>`).join('')}${HUBS.map(x => href(x.path).startsWith('#') ? '' : `<a href="${href(x.path)}">${x.name}</a>`).join('')}${href('privacy').startsWith('#') ? '' : `<a href="${href('privacy')}">الخصوصية</a>`}</div>
+export const footer = href => `<footer><div class="wrap"><div class="links">${PAGES.filter(p => !p.uni).map(p => `<a href="${href(p.path)}">${p.name}، ${COUNTRIES.find(c => c[0] === p.country)[1]}</a>`).join('')}${HUBS.map(x => href(x.path).startsWith('#') ? '' : `<a href="${href(x.path)}">${x.name}</a>`).join('')}${href('privacy').startsWith('#') ? '' : `<a href="${href('privacy')}">الخصوصية</a>`}</div>
 <p>النتائج للاسترشاد فقط، والمعدل الرسمي يصدر عن مؤسستك. موقع مستقل لا يتبع أي وزارة أو جامعة. علاماتك تُحفظ في متصفحك فقط. آخر مراجعة للقواعد: ${VERIFIED}.</p></div></footer>`;
 
-const cards = (list, href, attrs = '') => `<ul class="tools"${attrs}>${list.map(p => `<li><a href="${href(p.path)}" data-page="${p.id}"><span><strong>${p.name}</strong>${p.short}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a></li>`).join('')}</ul>`;
+const cards = (list, href, attrs = '') => `<ul class="tools"${attrs}>${list.map(p => `<li${attrs && p.uni ? ' hidden' : ''}><a href="${href(p.path)}" data-page="${p.id}"><span><strong>${p.name}</strong>${p.short}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a></li>`).join('')}</ul>`;
 const sections = p => `<div class="wrap about">${p.about.map(([h, b, c]) => `<section${c ? ` class="${c}"` : ''}><h2>${h}</h2>${b}</section>`).join('')}</div>`;
 export const textPage = (p, href) => `<header class="band">${header(href, true)}<div class="wrap intro hub"><h1>${p.h1}</h1><p>${p.lead}</p>${p.country ? cards(PAGES.filter(x => x.country === p.country), href) : ''}</div></header>
 <main>${sections(p)}</main>`;
@@ -178,7 +251,7 @@ ${COUNTRIES.map(([c, n]) => cards(PAGES.filter(p => p.country === c), href, ` da
 <main class="wrap about"><section><h2>كم أحتاج؟</h2><p>كل حاسبة تخبرك بالعلامة المطلوبة في المواد المتبقية لتصل إلى هدفك.</p></section><section><h2>قواعد كل بلد</h2><p>المعاملات والتقديرات تختلف بين الدول والجامعات، ومصادرها مذكورة أسفل كل حاسبة.</p></section><section><h2>علاماتك لك</h2><p>تُحفظ في متصفحك لتكمل لاحقًا، ولا تُرسل إلى أي جهة.</p></section></main>`;
 
 export const toolPage = (p, href) => `<header class="band">${header(href, true)}<div class="wrap intro"><h1>${p.h1}</h1><p>${p.lead}</p></div></header>
-<main><div class="wrap tool" data-tool="${p.tool}" data-country="${p.country}" data-page="${p.id}" data-name="${p.name}"><form aria-label="${p.name}"><p>يحتاج هذا الحساب إلى تفعيل JavaScript.</p></form>
+<main><div class="wrap tool" data-tool="${p.tool}" data-country="${p.country}"${p.uni ? ` data-uni="${p.uni}"` : ''} data-page="${p.id}" data-name="${p.name}"><form aria-label="${p.name}"><p>يحتاج هذا الحساب إلى تفعيل JavaScript.</p></form>
 <div class="acts"><button type="button" data-copy>نسخ النتيجة</button><button type="button" data-clear>مسح العلامات</button></div>
 <aside class="result" aria-label="النتيجة"><div class="mark">${CIRCLE}<span class="score" aria-live="polite">–</span></div><h2>أدخل علاماتك</h2><p></p></aside></div>
-<div class="wrap about">${p.about.map(([h, b, c]) => `<section${c ? ` class="${c}"` : ''}><h2>${h}</h2>${b}</section>`).join('')}<section><h2>حاسبات أخرى</h2><ul>${PAGES.filter(x => x !== p).sort((x, y) => (y.country === p.country) - (x.country === p.country)).map(x => `<li><a href="${href(x.path)}">${x.h1}</a></li>`).join('')}</ul></section></div></main>`;
+<div class="wrap about">${p.about.map(([h, b, c]) => `<section${c ? ` class="${c}"` : ''}><h2>${h}</h2>${b}</section>`).join('')}${p.unis ? `<section><h2>صفحات الجامعات</h2><ul>${p.unis.map(x => `<li><a href="${href(x.path)}">${x.name}</a></li>`).join('')}</ul></section>` : ''}<section><h2>حاسبات أخرى</h2><ul>${PAGES.filter(x => x !== p && (!x.uni || (p.uni && x.country === p.country))).sort((x, y) => (y.country === p.country) - (x.country === p.country)).map(x => `<li><a href="${href(x.path)}">${x.h1}</a></li>`).join('')}</ul></section></div></main>`;

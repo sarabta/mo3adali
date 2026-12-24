@@ -29,6 +29,22 @@ export function weighted(items) {
 /** متوسط العلامة المطلوبة في المواد الناقصة لبلوغ الهدف. */
 export const neededMark = (r, target) => r.missing ? (target * r.total - r.points - r.bonus) / r.missing : null;
 
+/** المعدل الفصلي في الجزائر. subjects: [{weight, dev, ev, tp, exam, nodev?}] وعلامة null = لم تُدخل بعد.
+ *  متوسط: ((الفرض + التقويم) ÷ 2 + الاختبار × 2) ÷ 3
+ *  ثانوي: (الفرض + التقويم + الاختبار × 2) ÷ 4، ومع علامة تطبيقية أو شفهية تُضاف إلى المجموع ويُقسم على 5 */
+export function term(stage, subjects, extras = []) {
+  const K = 60000, items = [], averages = []; // أوزان صحيحة لتجنب أخطاء الكسور
+  for (const x of subjects) {
+    const skip = x.nodev && x.dev == null, half = stage === 'm' && !skip ? .5 : 1;
+    const parts = [[half, x.ev], ...(skip ? [] : [[half, x.dev]]), ...(stage === 's' && x.tp != null ? [[1, x.tp]] : []), [2, x.exam]];
+    const sum = parts.reduce((t, [p]) => t + p, 0), own = parts.map(([p, mark]) => ({ weight: Math.round(K * x.weight * p / sum), mark }));
+    items.push(...own); averages.push(weighted(own).average);
+  }
+  const r = weighted(items), bonus = extras.reduce((t, m) => t + (m == null ? 0 : Math.max(0, m - 10)), 0);
+  const out = { points: r.points / K, known: r.known / K, total: r.total / K, missing: r.missing / K, bonus, complete: r.complete, averages };
+  return { ...out, average: !r.known ? null : r.complete ? (out.points + bonus) / out.total : r.average };
+}
+
 /** courses: [{grade, hours, old?}] ؛ old = العلامة القديمة لمادة معادة، فتُستبدل ولا تتكرر ساعاتها.
  *  best = يُحتسب التقدير الأعلى من الاثنين بدل الجديد. */
 export function gpa(courses, prev = null, best = false) {

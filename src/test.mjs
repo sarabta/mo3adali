@@ -51,6 +51,22 @@ test('فلسطين والكويت: التقديرات والمساق المعا�
   near(c.gpa([{ grade: 60, hours: 3, old: 70 }], { gpa: 80, hours: 30 }).cumulative, 79);
   assert.equal(d.UNIS.najah.repeat, 'best'); assert.equal(d.UNIS.ppu.repeat, 'new'); assert.equal(d.UNIS.ku.repeat, 'new');
 });
+test('المعدل الفصلي: صيغ المتوسط والثانوي والعلامة المطلوبة', () => {
+  const m = c.term('m', [{ weight: 5, ev: 14, dev: 12, exam: 10 }]); near(m.average, 11); assert.ok(m.complete);
+  near(c.term('s', [{ weight: 5, ev: 14, dev: 12, exam: 10 }]).average, 11.5);
+  near(c.term('s', [{ weight: 5, ev: 14, dev: 12, tp: 16, exam: 10 }]).average, 12.4);
+  near(c.term('m', [{ weight: 1, ev: 18, dev: null, exam: 15, nodev: true }]).average, 16);
+  near(c.term('m', [{ weight: 3, ev: 10, dev: 10, exam: 10 }, { weight: 1, ev: 14, dev: 14, exam: 14 }], [16, 8]).average, (30 + 14 + 6) / 4);
+  const p = c.term('s', [{ weight: 5, ev: 14, dev: 12, exam: null }, { weight: 3, ev: 10, dev: 9, exam: null }]), n = c.neededMark(p, 12);
+  near(c.term('s', [{ weight: 5, ev: 14, dev: 12, exam: n }, { weight: 3, ev: 10, dev: 9, exam: n }]).average, 12);
+});
+test('المعدل الفصلي: كل المستويات مكتملة ومعاملات الثالثة ثانوي = البكالوريا', () => {
+  assert.equal(Object.keys(d.TERM).length, 18);
+  for (const [k, l] of Object.entries(d.TERM)) for (const x of l.subjects) assert.ok(x.name && x.weight > 0, k + x.id);
+  for (const [k, l] of Object.entries(d.TERM)) assert.ok(c.term(l.stage, l.subjects.map(x => ({ ...x, tp: x.tp ? 11 : null, ev: 11, dev: 11, exam: 11 }))).complete, k);
+  const sum = k => d.TERM[k].subjects.filter(x => !x.optional || x.on).reduce((t, x) => t + x.weight, 0);
+  assert.equal(sum('m4'), 25); assert.equal(sum('s3science'), 30); assert.equal(sum('s2science'), 27);
+});
 test('التوجيهي: المثال المنشور 87.5', () => {
   const r = c.tawjihi([90, 85, 55, 35], [160, 155, 150, 145]); near(r.average, 87.5); assert.ok(r.complete);
   const p = c.tawjihi([100, 80, 45, 30], [null, null, null, null]); near(c.neededTawjihi(p, 90), 645 / 4);

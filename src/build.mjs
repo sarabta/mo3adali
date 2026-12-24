@@ -10,9 +10,9 @@ const TAG = GA && `<script async src="https://www.googletagmanager.com/gtag/js?i
 const INDEXNOW = '6f0b7c1e94d84a3f8e52c7a90d13be46'; // مفتاح عام لإبلاغ Bing وغيره بالتحديثات
 // ينقل الزائر من http إلى https على النطاق الحقيقي فقط
 const HTTPS = `<script>if(location.protocol==='http:'&&location.hostname==='${new URL(SITE).hostname}')location.replace('https:'+location.href.slice(5))</script>`;
-const FONT = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap">';
+const FONT = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">';
 const HOME = { path: '', title: 'معدلي: حساب المعدل وكم تحتاج لرفعه', desc: 'حساب المعدل التراكمي ومعدل التوجيهي في الأردن، والمعدل الفصلي والبكالوريا والبيام في الجزائر، والتراكمي والنسبة الموزونة في السعودية، والتراكمي في فلسطين والكويت، مع حساب العلامة المطلوبة لبلوغ هدفك.' };
-const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#ffd84a"/><path d="M52 22C42 10 18 10 12 28c-5 16 8 26 22 25 15-1 24-14 19-27" fill="none" stroke="#d3142f" stroke-width="5" stroke-linecap="round"/><path d="M22 33l8 8 14-17" fill="none" stroke="#2438b8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#101a38"/><path d="M13 47C27 46 33 38 45 23" fill="none" stroke="#fff" stroke-width="7.500" stroke-linecap="round"/><circle cx="46.500" cy="20" r="8.500" fill="#35d49b"/></svg>';
 for (const d of ['assets', 'privacy', ...HUBS.map(x => x.path)]) rmSync(d, { recursive: true, force: true });
 const TEXT = [...HUBS, privacy(GA)], ALL = [HOME, ...PAGES, ...TEXT];
 const abs = path => `${SITE}/${path ? path + '/' : ''}`;
@@ -31,7 +31,7 @@ for (const p of ALL) {
   writeFileSync(`${p.path ? p.path + '/' : ''}index.html`, `<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">${HTTPS}<title>${p.title}</title><meta name="description" content="${p.desc}"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.desc}"><meta property="og:locale" content="ar"><meta property="og:type" content="website"><meta property="og:site_name" content="معدلي">${SITE ? `<meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/assets/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="${url}"><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': schema(p) })}</script>` : ''}${TAG}
-<link rel="icon" type="image/svg+xml" href="${up}assets/icon.svg"><link rel="apple-touch-icon" href="${up}assets/icon-180.png"><link rel="manifest" href="${up}assets/app.webmanifest"><meta name="theme-color" content="#2438b8">${FONT}<link rel="stylesheet" href="${up}assets/style.css"></head><body>
+<link rel="icon" type="image/svg+xml" href="${up}assets/icon.svg"><link rel="apple-touch-icon" href="${up}assets/icon-180.png"><link rel="manifest" href="${up}assets/app.webmanifest"><meta name="theme-color" content="#101a38">${FONT}<link rel="stylesheet" href="${up}assets/style.css"></head><body>
 ${!p.path ? home(href) : p.tool ? toolPage(p, href) : textPage(p, href)}
 ${footer(href)}
 <script type="module">import{start}from'${up}assets/app.js';start()</script></body></html>`);
@@ -39,7 +39,7 @@ ${footer(href)}
 mkdirSync('assets', { recursive: true });
 for (const f of ['app.js', 'calc.js', 'data.js', 'style.css', 'og.png', 'icon-180.png', 'icon-512.png']) copyFileSync('src/' + f, 'assets/' + f);
 writeFileSync('assets/icon.svg', ICON);
-writeFileSync('assets/app.webmanifest', JSON.stringify({ name: 'معدلي: حساب المعدل', short_name: 'معدلي', lang: 'ar', dir: 'rtl', start_url: '../', scope: '../', display: 'standalone', background_color: '#2438b8', theme_color: '#2438b8', icons: [{ src: 'icon-180.png', sizes: '180x180', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }));
+writeFileSync('assets/app.webmanifest', JSON.stringify({ name: 'معدلي: حساب المعدل', short_name: 'معدلي', lang: 'ar', dir: 'rtl', start_url: '../', scope: '../', display: 'standalone', background_color: '#101a38', theme_color: '#101a38', icons: [{ src: 'icon-180.png', sizes: '180x180', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }));
 writeFileSync('404.html', `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">${HTTPS}<title>الصفحة غير موجودة | معدلي</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="/assets/icon.svg">${FONT}<link rel="stylesheet" href="/assets/style.css"></head><body><header class="band">${header(x => '/' + (x ? x + '/' : ''))}<div class="wrap intro"><h1>هذه الصفحة غير موجودة</h1><p>اختر حاسبتك من الأسفل، أو <a href="/">عد إلى الرئيسية</a>.</p></div></header>${footer(x => '/' + (x ? x + '/' : ''))}</body></html>`);
 writeFileSync('.nojekyll', '');
 if (SITE) {

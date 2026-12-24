@@ -184,17 +184,10 @@ const TOOLS = {
   },
 };
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-function replay(el) { if (calm()) return; el.classList.remove('draw'); void el.offsetWidth; el.classList.add('draw'); }
-function party(el) {
-  if (calm()) return;
-  const box = document.createElement('div'); box.className = 'party'; box.setAttribute('aria-hidden', 'true');
-  box.innerHTML = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${70 + (i * 37) % 60}px;--c:${['#ffd84a', '#d3142f', '#2438b8', '#22a06b'][i % 4]}"></i>`).join('');
-  el.append(box); setTimeout(() => box.remove(), 1300);
-}
 /** سلم التقديرات: درجة لكل تقدير، مع المسافة إلى التقدير التالي */
 function ladder(out, r, { max, bands }) {
   const box = out.querySelector('.ladder'), next = out.querySelector('.next'), v = Number(r.value);
+  out.querySelector('.mark').style.setProperty('--v', Math.max(0, Math.min(100, v / max * 100 || 0)));
   box.hidden = r.value === '–'; next.textContent = '';
   if (box.hidden) return;
   const steps = bands ? [...bands].reverse() : [[0, '']];
@@ -207,21 +200,17 @@ function ladder(out, r, { max, bands }) {
 }
 /** صورة النتيجة للمشاركة. تُرسم على الجهاز ولا تُرفع إلى أي خادم. */
 async function card(name, r, place, max) {
-  const F = '"Baloo Bhaijaan 2","IBM Plex Sans Arabic",sans-serif';
-  try { await Promise.all([document.fonts.load(`800 200px ${F}`, r.value), document.fonts.load(`700 60px ${F}`, name)]); } catch { /* خط بديل */ }
+  const F = '"IBM Plex Sans Arabic",sans-serif';
+  try { await Promise.all([700, 500].map(w => document.fonts.load(`${w} 60px ${F}`, name + r.value))); } catch { /* خط بديل */ }
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1080; c.height = 1350;
-  const text = (t, y, size, color, w = 800) => { x.fillStyle = color; let z = size; do { x.font = `${w} ${z}px ${F}`; z -= 4; } while (x.measureText(t).width > 780 && z > 24); x.fillText(t, 540, y); };
-  x.fillStyle = '#2438b8'; x.fillRect(0, 0, 1080, 1350); x.fillStyle = '#ffd84a'; x.fillRect(0, 1130, 1080, 220);
-  x.textAlign = 'center'; x.direction = 'rtl';
-  x.save(); x.translate(540, 600); x.rotate(-.04); x.translate(-540, -600);
-  x.fillStyle = '#17258a'; x.fillRect(134, 134, 860, 960); x.fillStyle = '#fff'; x.fillRect(110, 110, 860, 960);
-  x.strokeStyle = '#d5dcfd'; x.lineWidth = 3; for (let y = 200; y < 1060; y += 74) { x.beginPath(); x.moveTo(110, y); x.lineTo(970, y); x.stroke(); }
-  x.strokeStyle = '#ff9aa8'; x.beginPath(); x.moveTo(890, 110); x.lineTo(890, 1070); x.stroke();
-  text(name, 260, 70, '#14193d'); if (place) text(place, 340, 44, '#4c5280', 700);
-  x.strokeStyle = '#d3142f'; x.lineWidth = 15; x.lineCap = 'round'; x.save(); x.translate(202, 372); x.scale(3.55, 2.9); x.lineWidth = 4.5; x.stroke(new Path2D('M150 26C112 4 48 8 22 48c-24 38 6 82 66 88 58 6 92-26 88-66C173 34 128 12 84 18')); x.restore();
-  x.direction = 'ltr'; text(r.value, 668, 190, '#d3142f'); x.direction = 'rtl'; text(`من ${max}`, 745, 46, '#4c5280', 700);
-  text(r.title, 935, 96, '#14193d'); x.restore();
-  text('وأنت، كم معدلك؟', 1230, 62, '#14193d'); x.direction = 'ltr'; text('mo3adali.com', 1304, 48, '#14193d', 700);
+  const text = (t, y, size, color, w = 700, wide = 900) => { x.fillStyle = color; let z = size; do { x.font = `${w} ${z}px ${F}`; z -= 4; } while (x.measureText(t).width > wide && z > 24); x.fillText(t, 540, y); };
+  const arc = (rad, w, color, f = 1) => { x.beginPath(); x.lineWidth = w; x.strokeStyle = color; x.arc(540, 640, rad, Math.PI / 6, Math.PI / 6 - Math.PI * 4 / 3 * f, true); x.stroke(); };
+  x.fillStyle = '#101a38'; x.fillRect(0, 0, 1080, 1350); x.textAlign = 'center'; x.lineCap = 'round'; x.direction = 'rtl';
+  text(place || name, 170, 60, '#fff');
+  arc(330, 34, '#2a3864'); arc(330, 34, '#35d49b', Math.max(.001, Math.min(1, Number(r.value) / max)));
+  x.direction = 'ltr'; text(r.value, 700, 210, '#fff', 700, 520); x.direction = 'rtl'; text(`من ${max}`, 800, 46, '#aeb8d8', 500);
+  text(r.title, 1030, 92, '#fff'); x.fillStyle = '#2a3864'; x.fillRect(90, 1150, 900, 2);
+  x.direction = 'ltr'; text('mo3adali.com', 1250, 46, '#aeb8d8', 500);
   const blob = await new Promise(ok => c.toBlob(ok, 'image/png')), file = new File([blob], 'mo3adali.png', { type: 'image/png' });
   globalThis.gtag?.('event', 'share_card');
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { /* أُلغيت المشاركة */ } return; }
@@ -236,7 +225,6 @@ function mount(root) {
   if (s.lvl && !TERM[s.lvl]) s = T.init(land);
   if (s.rows?.some(r => r.r)) s.rep ??= true;
   const scale = () => id === 'gpa' ? UNIS[s.uni] : ['bac', 'bem', 'term'].includes(id) ? { max: 20, bands: DZ_BANDS } : { max: 100 };
-  let level = null;
   const form = root.querySelector('form'), out = root.querySelector('.result');
   const $ = q => root.querySelector(q);
   const draw = () => { const f = form.contains(document.activeElement) ? document.activeElement.id : null; form.innerHTML = T.form(s, land, fixed); update(); if (f) form.querySelector('#' + CSS.escape(f))?.focus(); };
@@ -247,8 +235,6 @@ function mount(root) {
     out.querySelector('.score').dataset.len = r.value.length;
     ladder(out, r, scale());
     const now = r.value === '–' || bad ? null : r.title;
-    if (level != null && now && now !== level) { replay(out.querySelector('.mark')); if (scale().bands && band(scale().bands, Number(r.value)) === scale().bands[0][1]) party(out); }
-    if (now || !level) level = now ?? '';
     root.querySelector('[data-card]').disabled = !now;
     out.querySelector('h2').textContent = bad ? 'راجع العلامة المظللة' : r.title;
     out.querySelector('p').textContent = bad ? `القيمة يجب أن تكون رقمًا بين 0 و${bad.dataset.max}.` : r.text;
@@ -300,7 +286,7 @@ function mount(root) {
     setTimeout(() => { share.textContent = 'نسخ النتيجة'; }, 1800);
   });
   store.set('country', land); store.set('last', root.dataset.page);
-  draw(); replay(out.querySelector('.mark'));
+  draw();
 }
 
 function home(root) {
@@ -308,19 +294,28 @@ function home(root) {
   // [الأعلى، معدلي، هدفي، الخطوة]
   const DEMO = { jordan: [4, 2.9, 3.2, .05], algeria: [20, 11, 12, .25], saudi: [5, 3.6, 4, .05], palestine: [100, 72, 78, 1], kuwait: [4, 2.9, 3.2, .05] }, dm = k => root.querySelector('#dm-' + k);
   let demo = DEMO.jordan;
+  /** مسار المعدل التراكمي من بداية الدراسة (يمينًا) إلى التخرج (يسارًا) */
+  const chart = (now, goal, done, n, max, d) => {
+    const pad = max * .06, lo = Math.min(now, goal) - pad, hi = Math.max(now, goal) + pad, X = t => 500 - t * 440, Y = v => 196 - (v - lo) / (hi - lo) * 150, p = (t, v) => `${X(t).toFixed(1)} ${Y(v).toFixed(1)}`;
+    const path = Array.from({ length: 25 }, (_, i) => { const t = done + (1 - done) * i / 24; return p(t, (now * done + n * (t - done)) / t); }).join('L'), up = goal >= now;
+    root.querySelector('.chart').innerHTML = `<path class="axis" d="M20 212H510"/><path class="grid" d="M20 ${Y(goal)}H510M${X(done)} ${Y(now)}V212"/>
+<path class="area" d="M${path}L${X(1)} 212L${X(done)} 212Z"/><path class="past" d="M${p(0, now)}L${p(done, now)}"/><path class="ahead${n > max ? ' far' : ''}" d="M${path}"/>
+<circle class="now" cx="${X(done)}" cy="${Y(now)}" r="7"/><circle class="goal" cx="${X(1)}" cy="${Y(goal)}" r="9"/>
+<text x="${X(done)}" y="${Y(now) + (up ? 32 : -18)}">${fmt(now, d)}</text><text class="g" x="${X(1)}" y="${Y(goal) + (up ? -20 : 34)}">${fmt(goal, d)}</text>
+<text class="s" x="478" y="238">البداية</text>${done > .2 && done < .8 ? `<text class="s" x="${X(done)}" y="238">الآن</text>` : ''}<text class="s" x="${X(1)}" y="238">التخرج</text>`;
+  };
   const play = () => {
     const [max, , , step] = demo, now = +dm('now').value, goal = +dm('goal').value, done = +dm('done').value / 100, d = step === 1 ? 0 : 2, n = (goal - now * done) / (1 - done);
     root.querySelector('#dmo-now').textContent = fmt(now, d); root.querySelector('#dmo-goal').textContent = fmt(goal, d); root.querySelector('#dmo-done').textContent = `${Math.round(done * 100)}%`;
     for (const k of ['now', 'goal', 'done']) { const e = dm(k); e.style.setProperty('--p', `${(e.value - e.min) / (e.max - e.min) * 100}%`); }
+    dm('max').textContent = `من ${max}`; chart(now, goal, done, n, max, d);
     dm('need').textContent = n > max ? `+${max}` : fmt(Math.max(0, ceil(n, d)), d);
     dm('text').textContent = n > max ? `هدف صعب: يحتاج أكثر من ${max}. قلّل الهدف قليلًا.` : n <= 0 ? 'هدفك مضمون.' : `هذا ما تحتاجه من ${max} في ما تبقى لك.`;
   };
   const setDemo = c => { demo = DEMO[c]; for (const [k, v] of [['now', demo[1]], ['goal', demo[2]]]) { const e = dm(k); e.min = 0; e.max = demo[0]; e.step = demo[3]; e.value = v; } const e = dm('done'); e.min = 5; e.max = 95; e.step = 5; e.value = 60; play(); };
   root.querySelector('[data-demo]').addEventListener('input', play);
-  const circle = () => replay(root.querySelector('[data-demo] .mark'));
-  root.querySelector('[data-demo]').addEventListener('change', circle); circle();
   const pick = c => { setDemo(c); btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === c)); lists.forEach(l => { l.hidden = l.dataset.list !== c; }); };
-  btns.forEach(b => b.addEventListener('click', () => { pick(b.dataset.pick); circle(); store.set('country', b.dataset.pick); }));
+  btns.forEach(b => b.addEventListener('click', () => { pick(b.dataset.pick); store.set('country', b.dataset.pick); }));
   let zone = ''; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* غير متاح */ }
   const saved = store.get('country') ?? { 'Asia/Riyadh': 'saudi', 'Africa/Algiers': 'algeria', 'Asia/Kuwait': 'kuwait', 'Asia/Hebron': 'palestine', 'Asia/Gaza': 'palestine' }[zone];
   pick(btns.some(b => b.dataset.pick === saved) ? saved : 'jordan');

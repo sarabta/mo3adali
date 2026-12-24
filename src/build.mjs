@@ -11,7 +11,7 @@ const INDEXNOW = '6f0b7c1e94d84a3f8e52c7a90d13be46'; // مفتاح عام لإب
 // ينقل الزائر من http إلى https على النطاق الحقيقي فقط
 const HTTPS = `<script>if(location.protocol==='http:'&&location.hostname==='${new URL(SITE).hostname}')location.replace('https:'+location.href.slice(5))</script>`;
 const FONT = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">';
-const HOME = { path: '', title: 'معدلي: حساب المعدل وكم تحتاج لرفعه', desc: 'حساب المعدل التراكمي ومعدل التوجيهي في الأردن، والمعدل الفصلي والبكالوريا والبيام في الجزائر، والتراكمي والنسبة الموزونة في السعودية، والتراكمي في فلسطين والكويت، مع حساب العلامة المطلوبة لبلوغ هدفك.' };
+const HOME = { path: '', title: 'حساب المعدل حسب بلدك وجامعتك | معدلي', desc: 'حساب المعدل التراكمي ومعدل التوجيهي في الأردن، والمعدل الفصلي والبكالوريا والبيام في الجزائر، والتراكمي والنسبة الموزونة في السعودية، والتراكمي في فلسطين والكويت، مع حساب العلامة المطلوبة لبلوغ هدفك.' };
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#101a38"/><path d="M13 47C27 46 33 38 45 23" fill="none" stroke="#fff" stroke-width="7.500" stroke-linecap="round"/><circle cx="46.500" cy="20" r="8.500" fill="#35d49b"/></svg>';
 for (const d of ['assets', 'privacy', ...HUBS.map(x => x.path)]) rmSync(d, { recursive: true, force: true });
 const TEXT = [...HUBS, privacy(GA)], ALL = [HOME, ...PAGES, ...TEXT];

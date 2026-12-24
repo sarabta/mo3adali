@@ -257,7 +257,7 @@ export const textPage = (p, href) => `<header class="band">${header(href, true)}
 
 const slide = (k, label) => `<label for="dm-${k}"><span>${label}</span><output id="dmo-${k}" for="dm-${k}"></output><input type="range" id="dm-${k}" data-dm="${k}"></label>`;
 const outOf = p => p.short.match(/المئة|100/) ? 100 : p.short.match(/\d/)?.[0] ?? '';
-export const home = href => `<div data-home><header class="band hero">${header(href)}<div class="wrap cols"><div class="start"><h1>كم تحتاج لترفع معدلك؟</h1><p class="lead">احسبه بقواعد بلدك وجامعتك. مجاني وبلا تسجيل.</p>
+export const home = href => `<div data-home><header class="band hero">${header(href)}<div class="wrap cols"><div class="start"><h1>حساب المعدل، وكم تحتاج لرفعه</h1><p class="lead">احسبه بقواعد بلدك وجامعتك. مجاني وبلا تسجيل.</p>
 <div class="pick" role="group" aria-label="اختر دولتك">${COUNTRIES.map(([c, n], i) => `<button type="button" id="pick-${c}" data-pick="${c}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
 ${COUNTRIES.map(([c, n]) => cards(PAGES.filter(p => p.country === c), href, ` data-list="${c}" aria-label="حاسبات ${n}"`)).join('')}
 <a class="resume" data-resume hidden href="#">أكمل من حيث توقفت: <b></b></a></div>

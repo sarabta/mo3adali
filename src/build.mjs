@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync, copyFileSync, readFileSync, rmSync } from 'node:fs';
 import { PAGES, HUBS, COUNTRIES, privacy, home, toolPage, textPage, header, footer } from './pages.js';
 const SITE = (process.env.SITE_URL ?? 'https://mo3adali.com').replace(/\/$/, '');
-const GA = process.env.GA_ID ?? ''; // معرّف Google Analytics (G-XXXX). اتركه فارغًا لإيقاف الإحصاءات
+const GA = process.env.GA_ID ?? 'G-5YLEDW2NNX'; // معرّف Google Analytics (G-XXXX). اتركه فارغًا لإيقاف الإحصاءات
 if (GA && !/^G-[A-Z0-9]+$/.test(GA)) throw new Error('GA_ID غير صالح');
 const TAG = GA && `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA}',{allow_google_signals:false,allow_ad_personalization_signals:false})</script>`;
 const FONT = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap">';

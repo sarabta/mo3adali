@@ -14,7 +14,10 @@ const opts = (list, sel) => list.map(([v, t]) => `<option value="${esc(v)}"${Str
 const mark = (s, k, label, max, extra = '') =>
   `<input id="${k}" data-k="${k}" data-max="${max}" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" dir="ltr" placeholder="–" aria-label="${esc(label)} من ${max}" value="${esc(s[k])}" ${extra}>`;
 const field = (label, html, cls = '') => `<label class="field ${cls}"><span>${label}</span>${html}</label>`;
-const targetBox = (s, max, label, hint) => `<section class="target"><h2>${label}</h2><p>${hint}</p>
+// أهداف جاهزة بضغطة واحدة
+const chips = (s, list) => `<div class="chips" role="group" aria-label="أهداف جاهزة">${list.map(([v, t]) => `<button type="button" id="t-${String(v).replace('.', '_')}" data-goal="${v}" aria-pressed="${Number(s.target) === v}">${t ? `${t} ` : ''}<b>${v}</b></button>`).join('')}</div>`;
+const goals = (bands, max) => bands ? bands.filter(([m]) => m > 0).slice(0, 4).reverse() : max === 100 ? [[80], [85], [90], [95]] : [];
+const targetBox = (s, max, label, hint) => `<section class="target"><h2>${label}</h2><p>${hint}</p>${chips(s, goals(max === 20 ? DZ_BANDS.slice(1) : null, max))}
   ${field('المعدل الذي أريده', mark(s, 'target', 'المعدل المستهدف', max))}<output id="need" aria-live="polite"></output></section>`;
 
 const subjectRows = (s, subjects, max) => `<div class="sheet"><div class="row head"><span>المادة</span><span>المعامل</span><span>العلامة من ${max}</span></div>
@@ -84,7 +87,7 @@ const TOOLS = {
           ${grade(i, 'g', `علامة المادة ${i + 1}`)}<button type="button" class="del" data-del="${i}" aria-label="حذف المادة ${i + 1}">×</button>
           ${again ? `<label class="check again"><input type="checkbox" id="r${i}" data-row="${i}" data-f="r" data-draw${r.r ? ' checked' : ''}><span>مادة معادة</span></label>${r.r ? `<label class="again old">العلامة القديمة ${grade(i, 'o', `العلامة القديمة للمادة ${i + 1}`)}</label>` : ''}` : ''}</div>`).join('')}
         <button type="button" class="add" data-add>+ أضف مادة</button></div>
-        <section class="target"><h2>كم أحتاج لأصل إلى هدفي؟</h2><p>يحسب المعدل المطلوب في ساعاتك القادمة، بعد المواد المُدخلة أعلاه.</p>
+        <section class="target"><h2>كم أحتاج لأصل إلى هدفي؟</h2><p>يحسب المعدل المطلوب في ساعاتك القادمة، بعد المواد المُدخلة أعلاه.</p>${chips(s, goals(u.bands, u.max))}
         <div class="pair">${field('التراكمي الذي أريده', mark(s, 'target', 'التراكمي المستهدف', u.max))}${field('ساعاتي القادمة', mark(s, 'next', 'الساعات القادمة', 300))}</div><output id="need" aria-live="polite"></output></section>`;
     },
     calc(s) {
@@ -105,7 +108,7 @@ const TOOLS = {
       if (r.cumulative == null) return { ...idle, text: waiting.trim() || idle.text, need };
       const missOld = prev && rows.some(x => x.again && x.old == null) ? ' اختر العلامة القديمة للمادة المعادة.' : '';
       return { value: fmt(r.cumulative), title: band(u.bands, r.cumulative) || (prev ? 'المعدل التراكمي' : 'معدل الفصل'),
-        text: `${prev ? `المعدل التراكمي بعد ${r.hours} ساعة.` : 'المعدل التراكمي هو معدل الفصل نفسه.'}${r.term != null ? ` معدل هذا الفصل ${fmt(r.term)}.` : ''}${missOld}${waiting}`, need };
+        text: `${prev ? `التراكمي بعد ${r.hours} ساعة.${r.term != null ? ` هذا الفصل ${fmt(r.term)}.` : ''}` : `معدل الفصل، ${r.hours} ساعة.`}${missOld}${waiting}`, need };
     },
   },
   term: {
@@ -181,6 +184,50 @@ const TOOLS = {
   },
 };
 
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function replay(el) { if (calm()) return; el.classList.remove('draw'); void el.offsetWidth; el.classList.add('draw'); }
+function party(el) {
+  if (calm()) return;
+  const box = document.createElement('div'); box.className = 'party'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = Array.from({ length: 18 }, (_, i) => `<i style="--a:${i * 20}deg;--d:${70 + (i * 37) % 60}px;--c:${['#ffd84a', '#d3142f', '#2438b8', '#22a06b'][i % 4]}"></i>`).join('');
+  el.append(box); setTimeout(() => box.remove(), 1300);
+}
+/** سلم التقديرات: درجة لكل تقدير، مع المسافة إلى التقدير التالي */
+function ladder(out, r, { max, bands }) {
+  const box = out.querySelector('.ladder'), next = out.querySelector('.next'), v = Number(r.value);
+  box.hidden = r.value === '–'; next.textContent = '';
+  if (box.hidden) return;
+  const steps = bands ? [...bands].reverse() : [[0, '']];
+  const fills = steps.map(([from], i) => { const to = steps[i + 1]?.[0] ?? max, f = Math.max(0, Math.min(1, (v - from) / (to - from || 1))); return `${v >= to ? 100 : Math.round(f * 100)}%`; });
+  if (box.children.length !== fills.length) box.innerHTML = '<i></i>'.repeat(fills.length);
+  requestAnimationFrame(() => fills.forEach((f, i) => box.children[i]?.style.setProperty('--f', f)));
+  const up = steps.find(([from]) => from > v);
+  if (up) next.innerHTML = `بقي <b>${fmt(up[0] - v)}</b> لتصل إلى ${up[1]}`;
+  else if (bands) next.textContent = 'أنت في أعلى تقدير.';
+}
+/** صورة النتيجة للمشاركة. تُرسم على الجهاز ولا تُرفع إلى أي خادم. */
+async function card(name, r, place, max) {
+  const F = '"Baloo Bhaijaan 2","IBM Plex Sans Arabic",sans-serif';
+  try { await Promise.all([document.fonts.load(`800 200px ${F}`, r.value), document.fonts.load(`700 60px ${F}`, name)]); } catch { /* خط بديل */ }
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1080; c.height = 1350;
+  const text = (t, y, size, color, w = 800) => { x.fillStyle = color; let z = size; do { x.font = `${w} ${z}px ${F}`; z -= 4; } while (x.measureText(t).width > 780 && z > 24); x.fillText(t, 540, y); };
+  x.fillStyle = '#2438b8'; x.fillRect(0, 0, 1080, 1350); x.fillStyle = '#ffd84a'; x.fillRect(0, 1130, 1080, 220);
+  x.textAlign = 'center'; x.direction = 'rtl';
+  x.save(); x.translate(540, 600); x.rotate(-.04); x.translate(-540, -600);
+  x.fillStyle = '#17258a'; x.fillRect(134, 134, 860, 960); x.fillStyle = '#fff'; x.fillRect(110, 110, 860, 960);
+  x.strokeStyle = '#d5dcfd'; x.lineWidth = 3; for (let y = 200; y < 1060; y += 74) { x.beginPath(); x.moveTo(110, y); x.lineTo(970, y); x.stroke(); }
+  x.strokeStyle = '#ff9aa8'; x.beginPath(); x.moveTo(890, 110); x.lineTo(890, 1070); x.stroke();
+  text(name, 260, 70, '#14193d'); if (place) text(place, 340, 44, '#4c5280', 700);
+  x.strokeStyle = '#d3142f'; x.lineWidth = 15; x.lineCap = 'round'; x.save(); x.translate(202, 372); x.scale(3.55, 2.9); x.lineWidth = 4.5; x.stroke(new Path2D('M150 26C112 4 48 8 22 48c-24 38 6 82 66 88 58 6 92-26 88-66C173 34 128 12 84 18')); x.restore();
+  x.direction = 'ltr'; text(r.value, 668, 190, '#d3142f'); x.direction = 'rtl'; text(`من ${max}`, 745, 46, '#4c5280', 700);
+  text(r.title, 935, 96, '#14193d'); x.restore();
+  text('وأنت، كم معدلك؟', 1230, 62, '#14193d'); x.direction = 'ltr'; text('mo3adali.com', 1304, 48, '#14193d', 700);
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/png')), file = new File([blob], 'mo3adali.png', { type: 'image/png' });
+  globalThis.gtag?.('event', 'share_card');
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { /* أُلغيت المشاركة */ } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
 function mount(root) {
   const id = root.dataset.tool, T = TOOLS[id], land = root.dataset.country, fixed = root.dataset.uni, slot = fixed ? `gpa-u-${fixed}` : id === 'gpa' && land !== 'jordan' ? `gpa-${land}` : id;
   let s = { ...T.init(land), ...(store.get(slot) ?? {}) }, undo = null;
@@ -188,6 +235,8 @@ function mount(root) {
   if (fixed) s.uni = fixed;
   if (s.lvl && !TERM[s.lvl]) s = T.init(land);
   if (s.rows?.some(r => r.r)) s.rep ??= true;
+  const scale = () => id === 'gpa' ? UNIS[s.uni] : ['bac', 'bem', 'term'].includes(id) ? { max: 20, bands: DZ_BANDS } : { max: 100 };
+  let level = null;
   const form = root.querySelector('form'), out = root.querySelector('.result');
   const $ = q => root.querySelector(q);
   const draw = () => { const f = form.contains(document.activeElement) ? document.activeElement.id : null; form.innerHTML = T.form(s, land, fixed); update(); if (f) form.querySelector('#' + CSS.escape(f))?.focus(); };
@@ -196,6 +245,11 @@ function mount(root) {
     const r = T.calc(s), bad = form.querySelector('[data-bad]');
     out.querySelector('.score').textContent = r.value;
     out.querySelector('.score').dataset.len = r.value.length;
+    ladder(out, r, scale());
+    const now = r.value === '–' || bad ? null : r.title;
+    if (level != null && now && now !== level) { replay(out.querySelector('.mark')); if (scale().bands && band(scale().bands, Number(r.value)) === scale().bands[0][1]) party(out); }
+    if (now || !level) level = now ?? '';
+    root.querySelector('[data-card]').disabled = !now;
     out.querySelector('h2').textContent = bad ? 'راجع العلامة المظللة' : r.title;
     out.querySelector('p').textContent = bad ? `القيمة يجب أن تكون رقمًا بين 0 و${bad.dataset.max}.` : r.text;
     if ($('#need')) $('#need').innerHTML = r.need ?? '';
@@ -225,6 +279,7 @@ function mount(root) {
   });
   form.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.goal) { s.target = b.dataset.goal; draw(); }
     if ('add' in b.dataset) { s.rows.push({ h: '3' }); draw(); form.querySelector(`#n${s.rows.length - 1}`).focus(); }
     if (b.dataset.del) { s.rows.splice(+b.dataset.del, 1); if (!s.rows.length) s.rows.push({ h: '3' }); draw(); }
   });
@@ -235,6 +290,7 @@ function mount(root) {
     draw();
   });
   form.addEventListener('input', () => { if (undo) { undo = null; clear.textContent = 'مسح العلامات'; } });
+  root.querySelector('[data-card]').addEventListener('click', () => card(fixed ? 'معدلي' : root.dataset.name, T.calc(s), id === 'gpa' && s.uni && /^(ال)?جامعة (?!أخرى)/.test(UNIS[s.uni].name) ? UNIS[s.uni].name : '', scale().max));
   const share = root.querySelector('[data-copy]'), phone = !!navigator.share && matchMedia('(pointer: coarse)').matches;
   if (phone) share.textContent = 'مشاركة النتيجة';
   share.addEventListener('click', async () => {
@@ -244,13 +300,27 @@ function mount(root) {
     setTimeout(() => { share.textContent = 'نسخ النتيجة'; }, 1800);
   });
   store.set('country', land); store.set('last', root.dataset.page);
-  draw();
+  draw(); replay(out.querySelector('.mark'));
 }
 
 function home(root) {
   const btns = [...root.querySelectorAll('[data-pick]')], lists = [...root.querySelectorAll('[data-list]')];
-  const pick = c => { btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === c)); lists.forEach(l => { l.hidden = l.dataset.list !== c; }); };
-  btns.forEach(b => b.addEventListener('click', () => { pick(b.dataset.pick); store.set('country', b.dataset.pick); }));
+  // [الأعلى، معدلي، هدفي، الخطوة]
+  const DEMO = { jordan: [4, 2.9, 3.2, .05], algeria: [20, 11, 12, .25], saudi: [5, 3.6, 4, .05], palestine: [100, 72, 78, 1], kuwait: [4, 2.9, 3.2, .05] }, dm = k => root.querySelector('#dm-' + k);
+  let demo = DEMO.jordan;
+  const play = () => {
+    const [max, , , step] = demo, now = +dm('now').value, goal = +dm('goal').value, done = +dm('done').value / 100, d = step === 1 ? 0 : 2, n = (goal - now * done) / (1 - done);
+    root.querySelector('#dmo-now').textContent = fmt(now, d); root.querySelector('#dmo-goal').textContent = fmt(goal, d); root.querySelector('#dmo-done').textContent = `${Math.round(done * 100)}%`;
+    for (const k of ['now', 'goal', 'done']) { const e = dm(k); e.style.setProperty('--p', `${(e.value - e.min) / (e.max - e.min) * 100}%`); }
+    dm('need').textContent = n > max ? `+${max}` : fmt(Math.max(0, ceil(n, d)), d);
+    dm('text').textContent = n > max ? `هدف صعب: يحتاج أكثر من ${max}. قلّل الهدف قليلًا.` : n <= 0 ? 'هدفك مضمون.' : `هذا ما تحتاجه من ${max} في ما تبقى لك.`;
+  };
+  const setDemo = c => { demo = DEMO[c]; for (const [k, v] of [['now', demo[1]], ['goal', demo[2]]]) { const e = dm(k); e.min = 0; e.max = demo[0]; e.step = demo[3]; e.value = v; } const e = dm('done'); e.min = 5; e.max = 95; e.step = 5; e.value = 60; play(); };
+  root.querySelector('[data-demo]').addEventListener('input', play);
+  const circle = () => replay(root.querySelector('[data-demo] .mark'));
+  root.querySelector('[data-demo]').addEventListener('change', circle); circle();
+  const pick = c => { setDemo(c); btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === c)); lists.forEach(l => { l.hidden = l.dataset.list !== c; }); };
+  btns.forEach(b => b.addEventListener('click', () => { pick(b.dataset.pick); circle(); store.set('country', b.dataset.pick); }));
   let zone = ''; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* غير متاح */ }
   const saved = store.get('country') ?? { 'Asia/Riyadh': 'saudi', 'Africa/Algiers': 'algeria', 'Asia/Kuwait': 'kuwait', 'Asia/Hebron': 'palestine', 'Asia/Gaza': 'palestine' }[zone];
   pick(btns.some(b => b.dataset.pick === saved) ? saved : 'jordan');

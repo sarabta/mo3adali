@@ -228,7 +228,7 @@ export const privacy = ga => ({ path: 'privacy', name: 'الخصوصية', h1: '
   desc: 'علاماتك تبقى في متصفحك ولا تُرسل إلينا. تعرّف على البيانات التي يستخدمها موقع معدلي.', lead: 'علاماتك تبقى على جهازك.',
   about: [
     ['علاماتك', '<p>تُحفظ العلامات والمواد في متصفحك فقط لتكمل لاحقًا. لا نستلمها ولا نراها. لحذفها اضغط «مسح العلامات» أو امسح بيانات الموقع من المتصفح.</p>'],
-    ...(ga ? [['إحصاءات الزيارات', `<p>نستخدم Google Analytics لمعرفة عدد الزيارات والصفحات والحاسبات المستخدمة. تضع الخدمة ملفات تعريف ارتباط، وتستلم معلومات مثل نوع الجهاز والبلد. لا نرسل إليها علاماتك ولا أسماء موادك، وأوقفنا الإعلانات المخصصة. يمكنك إيقافها ${link('https://tools.google.com/dlpage/gaoptout', 'بإضافة المتصفح من Google')}.</p>`]] : []),
+    ...(ga ? [['إحصاءات الزيارات', `<p>نستخدم Google Analytics لمعرفة عدد الزيارات والصفحات والحاسبات المستخدمة. تضع الخدمة ملفات تعريف ارتباط، وتستلم معلومات مثل نوع الجهاز والبلد. لا نرسل إليها علاماتك ولا أسماء موادك. إن أجبت عن سؤال «هل تطابق النتيجة كشفك؟» نسجل الجواب المختار فقط، دون النتيجة. وأوقفنا الإعلانات المخصصة. يمكنك إيقافها ${link('https://tools.google.com/dlpage/gaoptout', 'بإضافة المتصفح من Google')}.</p>`]] : []),
     ['خدمات أخرى', '<p>يعمل الموقع على GitHub Pages، ويحمّل الخطوط من Google Fonts. تستلم الخدمتان عنوان IP كأي موقع تزوره.</p>'],
   ] });
 
@@ -271,5 +271,6 @@ ${slide('now', 'معدلي الآن')}${slide('goal', 'أريد الوصول إ�
 export const toolPage = (p, href) => `<header class="band">${header(href, true)}<div class="wrap intro"><div><h1>${p.h1}</h1><p>${p.lead}</p></div></div></header>
 <main><div class="wrap tool" data-tool="${p.tool}" data-country="${p.country}"${p.uni ? ` data-uni="${p.uni}"` : ''} data-page="${p.id}" data-name="${p.name}"><form aria-label="${p.name}"><p>يحتاج هذا الحساب إلى تفعيل JavaScript.</p></form>
 <div class="acts"><button type="button" class="main" data-card>صورة النتيجة</button><button type="button" data-copy>نسخ النتيجة</button><button type="button" data-clear>مسح العلامات</button></div>
+<section class="verify" aria-label="تحقق من النتيجة" data-verify hidden><p role="status">هل تطابق النتيجة كشف علاماتك الرسمي؟</p><div><button type="button" data-v="ok">نعم</button><button type="button" data-v="no">لا</button></div></section>
 <aside class="result" aria-label="النتيجة"><div class="mark">${GAUGE}<span class="score" aria-live="polite">–</span></div><h2>أدخل علاماتك</h2><p></p><div class="ladder" hidden></div><p class="next"></p></aside></div>
 <div class="wrap about">${p.about.map(([h, b, c]) => `<section${c ? ` class="${c}"` : ''}><h2>${h}</h2>${b}</section>`).join('')}${p.unis ? `<section><h2>صفحات الجامعات</h2><ul>${p.unis.map(x => `<li><a href="${href(x.path)}">${x.name}</a></li>`).join('')}</ul></section>` : ''}<section><h2>حاسبات أخرى</h2><ul>${PAGES.filter(x => x !== p && (!x.uni || (p.uni && x.country === p.country))).sort((x, y) => (y.country === p.country) - (x.country === p.country)).map(x => `<li><a href="${href(x.path)}">${x.h1}</a></li>`).join('')}</ul></section></div></main>`;

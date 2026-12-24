@@ -236,6 +236,7 @@ function mount(root) {
     ladder(out, r, scale());
     const now = r.value === '–' || bad ? null : r.title;
     root.querySelector('[data-card]').disabled = !now;
+    root.querySelector('[data-verify]').hidden = !now;
     out.querySelector('h2').textContent = bad ? 'راجع العلامة المظللة' : r.title;
     out.querySelector('p').textContent = bad ? `القيمة يجب أن تكون رقمًا بين 0 و${bad.dataset.max}.` : r.text;
     if ($('#need')) $('#need').innerHTML = r.need ?? '';
@@ -277,6 +278,19 @@ function mount(root) {
   });
   form.addEventListener('input', () => { if (undo) { undo = null; clear.textContent = 'مسح العلامات'; } });
   root.querySelector('[data-card]').addEventListener('click', () => card(fixed ? 'معدلي' : root.dataset.name, T.calc(s), id === 'gpa' && s.uni && /^(ال)?جامعة (?!أخرى)/.test(UNIS[s.uni].name) ? UNIS[s.uni].name : '', scale().max));
+  // سؤال المطابقة: يُسجَّل الجواب المختار فقط، دون أي علامة
+  const verify = root.querySelector('[data-verify]');
+  verify.addEventListener('click', e => {
+    const v = e.target.closest('[data-v]')?.dataset.v, [msg, box] = verify.children;
+    if (!v) return;
+    if (v === 'no') {
+      msg.textContent = 'أين الخطأ برأيك؟';
+      box.innerHTML = [['scale', 'سلم العلامات أو التقدير'], ['weights', 'الساعات أو المعاملات'], ['repeat', 'المادة المعادة'], ['other', 'لا أعرف']].map(([k, t]) => `<button type="button" data-v="wrong_${k}">${t}</button>`).join('');
+      box.firstElementChild.focus(); return;
+    }
+    globalThis.gtag?.('event', 'result_' + v, { calculator: root.dataset.page });
+    msg.textContent = v === 'ok' ? 'شكرًا. شارك الحاسبة مع زملائك.' : 'شكرًا، سنراجع قواعد هذه الصفحة. اعتمد كشفك الرسمي.'; box.remove();
+  });
   const share = root.querySelector('[data-copy]'), phone = !!navigator.share && matchMedia('(pointer: coarse)').matches;
   if (phone) share.textContent = 'مشاركة النتيجة';
   share.addEventListener('click', async () => {

@@ -12,7 +12,7 @@ const opts = (list, sel) => list.map(([v, t]) => `<option value="${esc(v)}"${Str
 
 /** حقل علامة. k = مفتاح القيمة داخل الحالة. */
 const mark = (s, k, label, max, extra = '') =>
-  `<input id="${k}" data-k="${k}" data-max="${max}" type="text" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="–" aria-label="${esc(label)} من ${max}" value="${esc(s[k])}" ${extra}>`;
+  `<input id="${k}" data-k="${k}" data-max="${max}" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" dir="ltr" placeholder="–" aria-label="${esc(label)} من ${max}" value="${esc(s[k])}" ${extra}>`;
 const field = (label, html, cls = '') => `<label class="field ${cls}"><span>${label}</span>${html}</label>`;
 const targetBox = (s, max, label, hint) => `<section class="target"><h2>${label}</h2><p>${hint}</p>
   ${field('المعدل الذي أريده', mark(s, 'target', 'المعدل المستهدف', max))}<output id="need" aria-live="polite"></output></section>`;
@@ -69,30 +69,30 @@ const TOOLS = {
     },
   },
   gpa: {
-    init: () => ({ uni: 'ju', rows: [{ h: '3' }, { h: '3' }, { h: '3' }, { h: '3' }, { h: '3' }] }),
-    form(s) {
-      const u = UNIS[s.uni], prev = s.prevHours || s.prevGpa;
+    init: c => ({ uni: Object.keys(UNIS).find(k => (UNIS[k].country ?? 'jordan') === c), next: '15', rows: [{ h: '3' }, { h: '3' }, { h: '3' }, { h: '3' }, { h: '3' }] }),
+    form(s, c) {
+      const u = UNIS[s.uni], list = Object.entries(UNIS).filter(([, v]) => (v.country ?? 'jordan') === c), again = u.repeat && s.rep;
       const grade = (i, k, label) => u.grades
-        ? `<select id="${k}${i}" data-row="${i}" data-f="${k}" aria-label="${label}"><option value="">–</option>${opts(u.grades.map(([n]) => [n, n]), s.rows[i][k])}</select>`
+        ? `<select id="${k}${i}" data-row="${i}" data-f="${k}" aria-label="${label}"><option value="">–</option>${opts(u.grades.map(([n, , t]) => [n, t ?? n]), s.rows[i][k])}</select>`
         : `<input id="${k}${i}" data-row="${i}" data-f="${k}" data-max="${u.max}" type="text" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="–" aria-label="${label} من ${u.max}" value="${esc(s.rows[i][k])}">`;
-      return field('الجامعة', `<select id="uni" data-k="uni" data-draw>${opts(Object.entries(UNIS).map(([k, v]) => [k, v.name]), s.uni)}</select>`, 'wide')
+      return field(c === 'saudi' ? 'نظام المعدل' : 'الجامعة', `<select id="uni" data-k="uni" data-draw>${opts(list.map(([k, v]) => [k, v.name]), s.uni)}</select>`, 'wide')
         + `<div class="pair">${field(`المعدل التراكمي السابق (من ${u.max})`, mark(s, 'prevGpa', 'المعدل التراكمي السابق', u.max))}
-          ${field('الساعات المقطوعة سابقًا', mark(s, 'prevHours', 'الساعات السابقة', 300))}</div><p class="note">اتركهما فارغين إن كان هذا فصلك الأول.</p>
+          ${field('الساعات المقطوعة سابقًا', mark(s, 'prevHours', 'الساعات السابقة', 300))}</div><p class="note">اتركهما فارغين إن كان هذا فصلك الأول.</p>${u.repeat ? `<label class="check"><input type="checkbox" id="rep" data-k="rep" data-draw${s.rep ? ' checked' : ''}><span>عندي مادة معادة هذا الفصل</span></label>` : ''}
         <div class="sheet"><div class="row course head"><span>المادة</span><span>الساعات</span><span>العلامة</span><span></span></div>
         ${s.rows.map((r, i) => `<div class="row course"><input id="n${i}" data-row="${i}" data-f="n" type="text" autocomplete="off" placeholder="مادة ${i + 1}" aria-label="اسم المادة ${i + 1}" value="${esc(r.n)}">
           <select id="h${i}" data-row="${i}" data-f="h" aria-label="ساعات المادة ${i + 1}">${opts([1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => [n, n]), r.h ?? 3)}</select>
           ${grade(i, 'g', `علامة المادة ${i + 1}`)}<button type="button" class="del" data-del="${i}" aria-label="حذف المادة ${i + 1}">×</button>
-          ${u.repeat ? `<label class="check again"><input type="checkbox" id="r${i}" data-row="${i}" data-f="r" data-draw${r.r ? ' checked' : ''}><span>مادة معادة</span></label>${r.r ? `<label class="again old">العلامة القديمة ${grade(i, 'o', `العلامة القديمة للمادة ${i + 1}`)}</label>` : ''}` : ''}</div>`).join('')}
+          ${again ? `<label class="check again"><input type="checkbox" id="r${i}" data-row="${i}" data-f="r" data-draw${r.r ? ' checked' : ''}><span>مادة معادة</span></label>${r.r ? `<label class="again old">العلامة القديمة ${grade(i, 'o', `العلامة القديمة للمادة ${i + 1}`)}</label>` : ''}` : ''}</div>`).join('')}
         <button type="button" class="add" data-add>+ أضف مادة</button></div>
         <section class="target"><h2>كم أحتاج لأصل إلى هدفي؟</h2><p>يحسب المعدل المطلوب في ساعاتك القادمة، بعد المواد المُدخلة أعلاه.</p>
         <div class="pair">${field('التراكمي الذي أريده', mark(s, 'target', 'التراكمي المستهدف', u.max))}${field('ساعاتي القادمة', mark(s, 'next', 'الساعات القادمة', 300))}</div><output id="need" aria-live="polite"></output></section>`;
     },
     calc(s) {
       const u = UNIS[s.uni], pts = v => u.grades ? (u.grades.find(([n]) => n === v)?.[1] ?? null) : (x => Number.isNaN(x) ? null : x)(parseMark(v, u.max));
-      const pg = read(s, 'prevGpa', u.max), ph = read(s, 'prevHours', 300), prev = pg != null && ph ? { gpa: pg, hours: ph } : null;
+      const pg = read(s, 'prevGpa', u.max), ph = read(s, 'prevHours', 300), prev = pg != null && ph ? { gpa: pg, hours: ph } : null, rep = u.repeat && s.rep;
       const waiting = !prev && (pg != null || ph) ? ' أكمل المعدل السابق وساعاته ليدخلا في الحساب.' : '';
-      const rows = s.rows.map(r => ({ grade: pts(r.g), hours: Number(r.h ?? 3), old: u.repeat && r.r ? pts(r.o) : null, again: u.repeat && r.r })).filter(r => r.grade != null);
-      const r = gpa(rows, prev);
+      const rows = s.rows.map(r => ({ grade: pts(r.g), hours: Number(r.h ?? 3), old: rep && r.r ? pts(r.o) : null, again: rep && r.r })).filter(r => r.grade != null);
+      const r = gpa(rows, prev, u.repeat === 'best');
       let need = '';
       const t = read(s, 'target', u.max), nh = read(s, 'next', 300);
       if (t != null && nh) {
@@ -135,12 +135,13 @@ const TOOLS = {
 };
 
 function mount(root) {
-  const id = root.dataset.tool, T = TOOLS[id];
-  let s = { ...T.init(), ...(store.get(id) ?? {}) }, undo = null;
-  if (s.uni && !UNIS[s.uni]) s = T.init();
+  const id = root.dataset.tool, T = TOOLS[id], land = root.dataset.country, slot = id === 'gpa' && land !== 'jordan' ? `gpa-${land}` : id;
+  let s = { ...T.init(land), ...(store.get(slot) ?? {}) }, undo = null;
+  if (s.uni && !UNIS[s.uni]) s = T.init(land);
+  if (s.rows?.some(r => r.r)) s.rep ??= true;
   const form = root.querySelector('form'), out = root.querySelector('.result');
   const $ = q => root.querySelector(q);
-  const draw = () => { const f = form.contains(document.activeElement) ? document.activeElement.id : null; form.innerHTML = T.form(s); update(); if (f) form.querySelector('#' + CSS.escape(f))?.focus(); };
+  const draw = () => { const f = form.contains(document.activeElement) ? document.activeElement.id : null; form.innerHTML = T.form(s, land); update(); if (f) form.querySelector('#' + CSS.escape(f))?.focus(); };
   function update() {
     form.querySelectorAll('[data-max]').forEach(i => { const bad = Number.isNaN(parseMark(i.value, +i.dataset.max)); i.toggleAttribute('data-bad', bad); i.setAttribute('aria-invalid', bad); });
     const r = T.calc(s), bad = form.querySelector('[data-bad]');
@@ -150,10 +151,18 @@ function mount(root) {
     out.querySelector('p').textContent = bad ? `القيمة يجب أن تكون رقمًا بين 0 و${bad.dataset.max}.` : r.text;
     if ($('#need')) $('#need').innerHTML = r.need ?? '';
     if ($('#rescue')) $('#rescue').innerHTML = r.rescue ?? '';
-    store.set(id, s);
+    store.set(slot, s);
   }
   form.addEventListener('input', () => { globalThis.gtag?.('event', 'use_calculator', { calculator: root.dataset.country + '_' + id }); }, { once: true }); // اسم الحاسبة فقط، دون أي علامة
   form.addEventListener('submit', e => e.preventDefault());
+  // Enter ينتقل إلى الحقل التالي، والضغط على علامة يحدّدها لتعديلها مباشرة
+  form.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !e.target.matches('input:not([type=checkbox])')) return;
+    e.preventDefault();
+    const all = [...form.querySelectorAll('input:not([type=checkbox]):not(:disabled)')], next = all[all.indexOf(e.target) + 1];
+    next ? next.focus() : e.target.blur();
+  });
+  form.addEventListener('focusin', e => { if (e.target.dataset.max) e.target.select(); });
   form.addEventListener('input', e => {
     const d = e.target.dataset, v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     if (d.k) {
@@ -172,16 +181,19 @@ function mount(root) {
   const clear = root.querySelector('[data-clear]');
   clear.addEventListener('click', () => {
     if (undo) { s = undo; undo = null; clear.textContent = 'مسح العلامات'; }
-    else { undo = s; const keep = {}; for (const k of ['stream', 'uni', 'fld', 'mode']) if (s[k]) keep[k] = s[k]; s = { ...T.init(), ...keep }; clear.textContent = 'تراجع عن المسح'; }
+    else { undo = s; const keep = {}; for (const k of ['stream', 'uni', 'fld', 'mode']) if (s[k]) keep[k] = s[k]; s = { ...T.init(land), ...keep }; clear.textContent = 'تراجع عن المسح'; }
     draw();
   });
   form.addEventListener('input', () => { if (undo) { undo = null; clear.textContent = 'مسح العلامات'; } });
-  const share = root.querySelector('[data-copy]');
+  const share = root.querySelector('[data-copy]'), phone = !!navigator.share && matchMedia('(pointer: coarse)').matches;
+  if (phone) share.textContent = 'مشاركة النتيجة';
   share.addEventListener('click', async () => {
-    const r = T.calc(s); try { await navigator.clipboard.writeText(`${root.dataset.name}: ${r.value} (${r.title})`); share.textContent = 'تم النسخ'; } catch { share.textContent = 'تعذر النسخ'; }
+    const r = T.calc(s), url = document.querySelector('link[rel=canonical]')?.href ?? '', text = `${root.dataset.name}: ${r.value} (${r.title})`;
+    if (phone) { try { await navigator.share({ text, ...(url && { url }) }); } catch { /* أُلغيت المشاركة */ } return; }
+    try { await navigator.clipboard.writeText(`${text}\n${url}`.trim()); share.textContent = 'تم النسخ'; } catch { share.textContent = 'تعذر النسخ'; }
     setTimeout(() => { share.textContent = 'نسخ النتيجة'; }, 1800);
   });
-  store.set('country', root.dataset.country);
+  store.set('country', land); store.set('last', root.dataset.page);
   draw();
 }
 
@@ -189,7 +201,11 @@ function home(root) {
   const btns = [...root.querySelectorAll('[data-pick]')], lists = [...root.querySelectorAll('[data-list]')];
   const pick = c => { btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === c)); lists.forEach(l => { l.hidden = l.dataset.list !== c; }); };
   btns.forEach(b => b.addEventListener('click', () => { pick(b.dataset.pick); store.set('country', b.dataset.pick); }));
-  const saved = store.get('country'); pick(btns.some(b => b.dataset.pick === saved) ? saved : 'jordan');
+  let zone = ''; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* غير متاح */ }
+  const saved = store.get('country') ?? { 'Asia/Riyadh': 'saudi', 'Africa/Algiers': 'algeria' }[zone];
+  pick(btns.some(b => b.dataset.pick === saved) ? saved : 'jordan');
+  const last = root.querySelector(`[data-page="${CSS.escape(store.get('last') ?? '')}"]`), resume = root.querySelector('[data-resume]');
+  if (last) { resume.hidden = false; resume.href = last.getAttribute('href'); resume.querySelector('b').textContent = `${last.querySelector('strong').textContent}، ${btns.find(b => b.dataset.pick === last.closest('[data-list]').dataset.list).textContent}`; }
 }
 
 export function start(scope = document) { scope.querySelectorAll('[data-tool]').forEach(mount); scope.querySelectorAll('[data-home]').forEach(home); }

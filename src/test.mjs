@@ -31,6 +31,15 @@ test('التراكمي والمادة المعادة', () => {
   const n = c.neededGpa(r, 3.2, 15); near((r.points + n * 15) / 51, 3.2);
   near(c.gpa([{ grade: 80, hours: 3 }]).cumulative, 80);
 });
+test('السعودية: مثال لائحة الملك سعود 48.25 ÷ 12 = 4.02، والأعلى في المعاد', () => {
+  const g = (u, x) => d.UNIS[u].grades.find(([n]) => n === x)[1], ex = [['ب+', 2], ['ج', 3], ['أ', 3], ['ب', 4]];
+  const f = u => c.gpa(ex.map(([x, h]) => ({ grade: g(u, x), hours: h })));
+  near(f('ksa5').points, 48.25); assert.equal(c.round(f('ksa5').cumulative), 4.02); near(f('ksa4').points, 36.25);
+  assert.equal(g('ksa5', 'هـ'), 1); assert.equal(g('ksa4', 'هـ'), 0);
+  near(c.gpa([{ grade: 2, hours: 3, old: 3 }], { gpa: 3, hours: 30 }, true).cumulative, 3);
+  near(c.gpa([{ grade: 5, hours: 3, old: 1 }], { gpa: 3, hours: 30 }, true).cumulative, 102 / 30);
+  assert.equal(c.band(d.UNIS.ksa5.bands, 4.5), 'ممتاز'); assert.equal(c.band(d.UNIS.ksa4.bands, 2.74), 'جيد');
+});
 test('التوجيهي: المثال المنشور 87.5', () => {
   const r = c.tawjihi([90, 85, 55, 35], [160, 155, 150, 145]); near(r.average, 87.5); assert.ok(r.complete);
   const p = c.tawjihi([100, 80, 45, 30], [null, null, null, null]); near(c.neededTawjihi(p, 90), 645 / 4);

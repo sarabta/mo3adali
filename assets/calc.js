@@ -29,12 +29,13 @@ export function weighted(items) {
 /** متوسط العلامة المطلوبة في المواد الناقصة لبلوغ الهدف. */
 export const neededMark = (r, target) => r.missing ? (target * r.total - r.points - r.bonus) / r.missing : null;
 
-/** courses: [{grade, hours, old?}] ؛ old = العلامة القديمة لمادة معادة، فتُستبدل ولا تتكرر ساعاتها. */
-export function gpa(courses, prev = null) {
+/** courses: [{grade, hours, old?}] ؛ old = العلامة القديمة لمادة معادة، فتُستبدل ولا تتكرر ساعاتها.
+ *  best = يُحتسب التقدير الأعلى من الاثنين بدل الجديد. */
+export function gpa(courses, prev = null, best = false) {
   let pts = 0, hrs = 0, cumPts = prev ? prev.gpa * prev.hours : 0, cumHrs = prev ? prev.hours : 0;
   for (const { grade, hours, old } of courses) {
     pts += grade * hours; hrs += hours;
-    cumPts += grade * hours;
+    cumPts += (best && prev && old != null ? Math.max(grade, old) : grade) * hours;
     if (prev && old != null) cumPts -= old * hours; else cumHrs += hours;
   }
   return { term: hrs ? pts / hrs : null, termHours: hrs, cumulative: cumHrs ? cumPts / cumHrs : null, points: cumPts, hours: cumHrs };

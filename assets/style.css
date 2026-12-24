@@ -60,6 +60,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .unis span{font-size:14px;color:var(--soft);line-height:1.5}.unis strong{display:block;font-size:16px;font-weight:600;color:var(--ink)}
 .more{background:var(--tint)}.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:30px 48px;padding-block:56px}.facts p{color:var(--soft);margin-top:4px}
 
+main{position:relative;z-index:1}
 .tool{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start;margin-top:-72px}
 form,.result{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px light-dark(#123c321a,#0005)}
 form{padding:clamp(18px,2.6vw,32px);display:grid;gap:20px}

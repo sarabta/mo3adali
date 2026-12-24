@@ -79,7 +79,7 @@ const TOOLS = {
         ? `<select id="${k}${i}" data-row="${i}" data-f="${k}" aria-label="${label}"><option value="">–</option>${opts(u.grades.map(([n, , t]) => [n, ltr(t ?? n)]), s.rows[i][k])}</select>`
         : `<input id="${k}${i}" data-row="${i}" data-f="${k}" data-max="${u.max}" type="text" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="–" aria-label="${label} من ${u.max}" value="${esc(s.rows[i][k])}">`;
       return (fixed ? '' : field(c === 'saudi' ? 'الجامعة أو نظام المعدل' : 'الجامعة', `<select id="uni" data-k="uni" data-draw>${opts(list.map(([k, v]) => [k, v.name]), s.uni)}</select>`, 'wide'))
-        + `<div class="pair">${field(`المعدل التراكمي السابق (من ${u.max})`, mark(s, 'prevGpa', 'المعدل التراكمي السابق', u.max))}
+        + `<div class="pair">${field(`المعدل التراكمي السابق (من ${u.max})`, mark(s, 'prevGpa', 'المعدل التراكمي السابق', u.max))}
           ${field('الساعات المقطوعة سابقًا', mark(s, 'prevHours', 'الساعات السابقة', 300))}</div><p class="note">اتركهما فارغين إن كان هذا فصلك الأول.</p>${u.repeat ? `<label class="check"><input type="checkbox" id="rep" data-k="rep" data-draw${s.rep ? ' checked' : ''}><span>عندي مادة معادة هذا الفصل</span></label>` : ''}
         <div class="sheet"><div class="row course head"><span>المادة</span><span>الساعات</span><span>العلامة</span><span></span></div>
         ${s.rows.map((r, i) => `<div class="row course"><input id="n${i}" data-row="${i}" data-f="n" type="text" autocomplete="off" placeholder="مادة ${i + 1}" aria-label="اسم المادة ${i + 1}" value="${esc(r.n)}">

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mo3adali.com/sitemap.xml

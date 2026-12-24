@@ -1,1 +1,8 @@
-# mo3adali
+# معدلي
+Static Arabic grade calculators. No server, no dependencies.
+- `src/data.js`: every country's rules (weights, scales, rating bands). Edit here to fix or add one.
+- `src/pages.js`: page text, sources, SEO titles.
+- `npm test`: calculation tests. `npm run build`: writes `docs/` (the live site, served by GitHub Pages) and `preview/index.html`.
+- To change the site: edit `src/`, run both commands, then push.
+
+Still to verify against official text: Algerian weights, the BEM transfer formula, Amazigh weight, Jordan 2009 marks of 175 per subject.

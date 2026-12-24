@@ -40,6 +40,17 @@ test('السعودية: مثال لائحة الملك سعود 48.25 ÷ 12 = 4.
   near(c.gpa([{ grade: 5, hours: 3, old: 1 }], { gpa: 3, hours: 30 }, true).cumulative, 102 / 30);
   assert.equal(c.band(d.UNIS.ksa5.bands, 4.5), 'ممتاز'); assert.equal(c.band(d.UNIS.ksa4.bands, 2.74), 'جيد');
 });
+test('النسبة الموزونة: 95 و85 و80 تعطي 86، والأوزان 100', () => {
+  for (const [k, a] of Object.entries(d.ADMIT)) if (a.w) assert.equal(a.w.reduce((t, x) => t + x), 100, k);
+  const f = (w, m) => c.weighted(w.map((weight, i) => ({ weight, mark: m[i] ?? null })).filter(x => x.weight));
+  near(f(d.ADMIT.ksu.w, [95, 85, 80]).average, 86); near(c.neededMark(f(d.ADMIT.ksu.w, [95, 85]), 90), 90);
+  near(f(d.ADMIT.kau.w, [90, 80, 70, 60]).average, 78);
+});
+test('فلسطين والكويت: التقديرات والمساق المعاد', () => {
+  assert.equal(c.band(d.UNIS.najah.bands, 2.35), 'جيد'); assert.equal(c.band(d.UNIS.najah.bands, 1.69), 'ضعيف'); assert.equal(c.band(d.UNIS.ku.bands, 3.66), 'جيد جدًا');
+  near(c.gpa([{ grade: 60, hours: 3, old: 70 }], { gpa: 80, hours: 30 }).cumulative, 79);
+  assert.equal(d.UNIS.najah.repeat, 'best'); assert.equal(d.UNIS.ppu.repeat, 'new'); assert.equal(d.UNIS.ku.repeat, 'new');
+});
 test('التوجيهي: المثال المنشور 87.5', () => {
   const r = c.tawjihi([90, 85, 55, 35], [160, 155, 150, 145]); near(r.average, 87.5); assert.ok(r.complete);
   const p = c.tawjihi([100, 80, 45, 30], [null, null, null, null]); near(c.neededTawjihi(p, 90), 645 / 4);

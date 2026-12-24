@@ -1,4 +1,4 @@
-import { BAC, BEM, DZ_BANDS, UNIS, TAWJIHI } from './data.js';
+import { BAC, BEM, DZ_BANDS, UNIS, TAWJIHI, ADMIT, ADMIT_PARTS } from './data.js';
 import { parseMark, round, ceil, band, weighted, neededMark, gpa, neededGpa, tawjihi, neededTawjihi } from './calc.js';
 
 const KEY = 'moaddali:';
@@ -108,6 +108,31 @@ const TOOLS = {
         text: `${prev ? `المعدل التراكمي بعد ${r.hours} ساعة.` : 'المعدل التراكمي هو معدل الفصل نفسه.'}${r.term != null ? ` معدل هذا الفصل ${fmt(r.term)}.` : ''}${missOld}${waiting}`, need };
     },
   },
+  admit: {
+    init: () => ({ adm: 'ksu' }),
+    form(s) {
+      const a = ADMIT[s.adm], parts = ADMIT_PARTS.map(([id, name], i) => ({ id, name, w: a.w?.[i] })).filter(p => !a.w || p.w);
+      return field('الجامعة', `<select id="adm" data-k="adm" data-draw>${opts(Object.entries(ADMIT).map(([k, v]) => [k, v.name]), s.adm)}</select>`, 'wide')
+        + `<p class="note">${a.w ? `أوزان القبول المنشورة لعام ${a.year}.` : 'اكتب الأوزان من دليل القبول في جامعتك، ومجموعها 100.'}</p>
+        <div class="sheet"><div class="row head"><span>الاختبار</span><span>الوزن %</span><span>درجتك من 100</span></div>
+        ${parts.map(p => `<div class="row"><span>${p.name}</span>${a.w ? `<b>${p.w}</b>` : mark(s, 'w_' + p.id, `وزن ${p.name}`, 100)}${mark(s, 'm_' + p.id, p.name, 100)}</div>`).join('')}</div>`
+        + targetBox(s, 100, 'كم أحتاج في الاختبار المتبقي؟', 'اترك الاختبار الذي لم تقدمه فارغًا، واكتب النسبة الموزونة التي تريدها.');
+    },
+    calc(s) {
+      const a = ADMIT[s.adm], items = ADMIT_PARTS.map(([id], i) => ({ weight: a.w ? a.w[i] : read(s, 'w_' + id, 100) ?? 0, mark: read(s, 'm_' + id, 100) })).filter(x => x.weight);
+      const total = items.reduce((t, x) => t + x.weight, 0), t = read(s, 'target', 100);
+      if (round(total) !== 100) return { ...idle, title: 'أكمل الأوزان', text: `مجموع الأوزان الآن ${round(total)}، ويجب أن يكون 100.` };
+      const r = weighted(items);
+      let need = '';
+      if (t != null) {
+        if (r.average == null) need = 'أدخل درجة واحدة على الأقل.';
+        else if (r.complete) need = r.average >= t ? 'نسبتك تحقق هدفك.' : `ينقصك ${fmt(t - r.average)} عن هدفك.`;
+        else { const n = neededMark(r, t); need = n <= 0 ? 'هدفك مضمون.' : n > 100 ? `غير ممكن حسابيًا. أعلى نسبة يمكنك بلوغها ${fmt((r.points + r.missing * 100) / 100)}.` : `تحتاج <b>${fmt(ceil(n))}</b> من 100 ${items.filter(x => x.mark == null).length > 1 ? 'في المتوسط في الاختبارات المتبقية' : 'في الاختبار المتبقي'}.`; }
+      }
+      if (r.average == null) return { ...idle, need };
+      return { value: fmt(r.complete ? r.average : r.points / 100), title: r.complete ? 'النسبة الموزونة' : 'جمعت حتى الآن', text: r.complete ? 'القبول تنافسي، والنسبة وحدها لا تضمنه.' : `بقي ${r.missing}% من الوزن.`, need };
+    },
+  },
   tawjihi: {
     init: () => ({ fld: 'health', mode: 'marks' }),
     form(s) {
@@ -181,7 +206,7 @@ function mount(root) {
   const clear = root.querySelector('[data-clear]');
   clear.addEventListener('click', () => {
     if (undo) { s = undo; undo = null; clear.textContent = 'مسح العلامات'; }
-    else { undo = s; const keep = {}; for (const k of ['stream', 'uni', 'fld', 'mode']) if (s[k]) keep[k] = s[k]; s = { ...T.init(land), ...keep }; clear.textContent = 'تراجع عن المسح'; }
+    else { undo = s; const keep = {}; for (const k of ['stream', 'uni', 'fld', 'mode', 'adm', 'w_hs', 'w_qudrat', 'w_tahsili', 'w_step']) if (s[k]) keep[k] = s[k]; s = { ...T.init(land), ...keep }; clear.textContent = 'تراجع عن المسح'; }
     draw();
   });
   form.addEventListener('input', () => { if (undo) { undo = null; clear.textContent = 'مسح العلامات'; } });
@@ -202,7 +227,7 @@ function home(root) {
   const pick = c => { btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === c)); lists.forEach(l => { l.hidden = l.dataset.list !== c; }); };
   btns.forEach(b => b.addEventListener('click', () => { pick(b.dataset.pick); store.set('country', b.dataset.pick); }));
   let zone = ''; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* غير متاح */ }
-  const saved = store.get('country') ?? { 'Asia/Riyadh': 'saudi', 'Africa/Algiers': 'algeria' }[zone];
+  const saved = store.get('country') ?? { 'Asia/Riyadh': 'saudi', 'Africa/Algiers': 'algeria', 'Asia/Kuwait': 'kuwait', 'Asia/Hebron': 'palestine', 'Asia/Gaza': 'palestine' }[zone];
   pick(btns.some(b => b.dataset.pick === saved) ? saved : 'jordan');
   const last = root.querySelector(`[data-page="${CSS.escape(store.get('last') ?? '')}"]`), resume = root.querySelector('[data-resume]');
   if (last) { resume.hidden = false; resume.href = last.getAttribute('href'); resume.querySelector('b').textContent = `${last.querySelector('strong').textContent}، ${btns.find(b => b.dataset.pick === last.closest('[data-list]').dataset.list).textContent}`; }

@@ -11,7 +11,7 @@ const INDEXNOW = '6f0b7c1e94d84a3f8e52c7a90d13be46'; // مفتاح عام لإب
 // ينقل الزائر من http إلى https على النطاق الحقيقي فقط
 const HTTPS = `<script>if(location.protocol==='http:'&&location.hostname==='${new URL(SITE).hostname}')location.replace('https:'+location.href.slice(5))</script>`;
 const FONT = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap">';
-const HOME = { path: '', title: 'معدلي: حساب المعدل حسب بلدك', desc: 'حساب المعدل التراكمي ومعدل التوجيهي في الأردن، والبكالوريا والبيام في الجزائر، والمعدل التراكمي من 5 ومن 4 في السعودية، مع حساب العلامة المطلوبة لبلوغ هدفك.' };
+const HOME = { path: '', title: 'معدلي: حساب المعدل حسب بلدك', desc: 'حساب المعدل التراكمي ومعدل التوجيهي في الأردن، والبكالوريا والبيام في الجزائر، والتراكمي والنسبة الموزونة في السعودية، والتراكمي في فلسطين والكويت، مع حساب العلامة المطلوبة لبلوغ هدفك.' };
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2438b8"/><path d="M52 22C42 10 18 10 12 28c-5 16 8 26 22 25 15-1 24-14 19-27" fill="none" stroke="#ffd84a" stroke-width="5" stroke-linecap="round"/><path d="M22 33l8 8 14-17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 for (const d of ['assets', 'privacy', ...HUBS.map(x => x.path)]) rmSync(d, { recursive: true, force: true });
 const TEXT = [...HUBS, privacy(GA)], ALL = [HOME, ...PAGES, ...TEXT];
@@ -46,7 +46,7 @@ if (SITE) {
   writeFileSync('CNAME', new URL(SITE).hostname + '\n');
   writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${ALL.map(p => `<url><loc>${SITE}/${p.path ? p.path + '/' : ''}</loc></url>`).join('')}</urlset>`);
   writeFileSync(INDEXNOW + '.txt', INDEXNOW);
-  writeFileSync('llms.txt', `# معدلي (mo3adali.com)\n\n> حاسبات معدل مجانية بالعربية لطلبة الأردن والجزائر والسعودية، وتحسب العلامة المطلوبة لبلوغ الهدف. بلا تسجيل، والعلامات تبقى في متصفح الطالب.\n> Free Arabic grade and GPA calculators for students in Jordan, Algeria and Saudi Arabia, with target-grade calculation. Independent site; results are for guidance only.\n\n## الحاسبات\n${PAGES.map(p => `- [${p.h1}](${abs(p.path)}): ${p.desc}`).join('\n')}\n\n## صفحات الدول\n${HUBS.map(p => `- [${p.h1}](${abs(p.path)}): ${p.desc}`).join('\n')}\n\nالجداول والمصادر مذكورة في كل صفحة. آخر مراجعة للقواعد: ${VERIFIED}.\n`);
+  writeFileSync('llms.txt', `# معدلي (mo3adali.com)\n\n> حاسبات معدل مجانية بالعربية لطلبة الأردن والجزائر والسعودية وفلسطين والكويت، وتحسب العلامة المطلوبة لبلوغ الهدف. بلا تسجيل، والعلامات تبقى في متصفح الطالب.\n> Free Arabic grade and GPA calculators for students in Jordan, Algeria, Saudi Arabia, Palestine and Kuwait, with target-grade calculation. Independent site; results are for guidance only.\n\n## الحاسبات\n${PAGES.map(p => `- [${p.h1}](${abs(p.path)}): ${p.desc}`).join('\n')}\n\n## صفحات الدول\n${HUBS.map(p => `- [${p.h1}](${abs(p.path)}): ${p.desc}`).join('\n')}\n\nالجداول والمصادر مذكورة في كل صفحة. آخر مراجعة للقواعد: ${VERIFIED}.\n`);
   writeFileSync('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
 }
 // المعاينة: كل الصفحات في ملف واحد، والتنقل عبر #id
@@ -55,7 +55,7 @@ const js = ['data.js', 'calc.js', 'app.js'].map(f => readFileSync('src/' + f, 'u
 mkdirSync('preview', { recursive: true });
 writeFileSync('preview/index.html', `<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>معدلي حساب المعدل</title>
-<meta name="claude:search" content="Arabic grade and GPA calculator site preview. Pick Jordan, Algeria or Saudi Arabia, then calculate a university cumulative GPA, Tawjihi, Baccalaureate or BEM average, and see the mark still needed to reach a target. Blue header, white exam-paper form, result circled in red pen. Also known as: grade average calculator, GPA calculator, hasibat al-muaddal.">
+<meta name="claude:search" content="Arabic grade and GPA calculator site preview. Pick Jordan, Algeria, Saudi Arabia, Palestine or Kuwait, then calculate a university cumulative GPA, Tawjihi, Baccalaureate or BEM average, and see the mark still needed to reach a target. Blue header, white exam-paper form, result circled in red pen. Also known as: grade average calculator, GPA calculator, hasibat al-muaddal.">
 <meta name="viewport" content="width=device-width,initial-scale=1">${FONT}<style>${readFileSync('src/style.css', 'utf8')}</style></head><body>
 <div data-view="home">${home(h)}</div>${PAGES.map(p => `<div data-view="${p.id}" hidden>${toolPage(p, h)}</div>`).join('\n')}
 ${footer(h)}

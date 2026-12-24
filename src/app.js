@@ -184,19 +184,13 @@ const TOOLS = {
   },
 };
 
-/** سلم التقديرات: درجة لكل تقدير، مع المسافة إلى التقدير التالي */
-function ladder(out, r, { max, bands }) {
-  const box = out.querySelector('.ladder'), next = out.querySelector('.next'), v = Number(r.value);
-  out.querySelector('.mark').style.setProperty('--v', Math.max(0, Math.min(100, v / max * 100 || 0)));
-  box.hidden = r.value === '–'; next.textContent = '';
-  if (box.hidden) return;
-  const steps = bands ? [...bands].reverse() : [[0, '']];
-  const fills = steps.map(([from], i) => { const to = steps[i + 1]?.[0] ?? max, f = Math.max(0, Math.min(1, (v - from) / (to - from || 1))); return `${v >= to ? 100 : Math.round(f * 100)}%`; });
-  if (box.children.length !== fills.length) box.innerHTML = '<i></i>'.repeat(fills.length);
-  requestAnimationFrame(() => fills.forEach((f, i) => box.children[i]?.style.setProperty('--f', f)));
-  const up = steps.find(([from]) => from > v);
-  if (up) next.innerHTML = `بقي <b>${fmt(up[0] - v)}</b> لتصل إلى ${up[1]}`;
-  else if (bands) next.textContent = 'أنت في أعلى تقدير.';
+/** كم بقي للتقدير التالي */
+function nextStep(out, r, { max, bands }) {
+  const next = out.querySelector('.next'), none = r.value === '–', v = Number(r.value);
+  out.querySelector('.of').textContent = none ? '' : `من ${max}`; next.textContent = '';
+  if (none || !bands) return;
+  const up = [...bands].reverse().find(([from]) => from > v);
+  if (up) next.innerHTML = `بقي <b>${fmt(up[0] - v)}</b> لتصل إلى ${up[1]}`; else next.textContent = 'أنت في أعلى تقدير.';
 }
 /** صورة النتيجة للمشاركة. تُرسم على الجهاز ولا تُرفع إلى أي خادم. */
 async function card(name, r, place, max) {
@@ -204,13 +198,15 @@ async function card(name, r, place, max) {
   try { await Promise.all([700, 500].map(w => document.fonts.load(`${w} 60px ${F}`, name + r.value))); } catch { /* خط بديل */ }
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1080; c.height = 1350;
   const text = (t, y, size, color, w = 700, wide = 900) => { x.fillStyle = color; let z = size; do { x.font = `${w} ${z}px ${F}`; z -= 4; } while (x.measureText(t).width > wide && z > 24); x.fillText(t, 540, y); };
-  const arc = (rad, w, color, f = 1) => { x.beginPath(); x.lineWidth = w; x.strokeStyle = color; x.arc(540, 640, rad, Math.PI / 6, Math.PI / 6 - Math.PI * 4 / 3 * f, true); x.stroke(); };
-  x.fillStyle = '#101a38'; x.fillRect(0, 0, 1080, 1350); x.textAlign = 'center'; x.lineCap = 'round'; x.direction = 'rtl';
-  text(place || name, 170, 60, '#fff');
-  arc(330, 34, '#2a3864'); arc(330, 34, '#35d49b', Math.max(.001, Math.min(1, Number(r.value) / max)));
-  x.direction = 'ltr'; text(r.value, 700, 210, '#fff', 700, 520); x.direction = 'rtl'; text(`من ${max}`, 800, 46, '#aeb8d8', 500);
-  text(r.title, 1030, 92, '#fff'); x.fillStyle = '#2a3864'; x.fillRect(90, 1150, 900, 2);
-  x.direction = 'ltr'; text('mo3adali.com', 1250, 46, '#aeb8d8', 500);
+  x.fillStyle = '#123c32'; x.fillRect(0, 0, 1080, 1350); x.textAlign = 'center'; x.direction = 'rtl';
+  text('معدلي', 130, 64, '#fff');
+  x.fillStyle = '#fff'; x.beginPath(); x.roundRect(90, 200, 900, 900, 28); x.fill();
+  x.fillStyle = '#f3bd4e'; x.beginPath(); x.roundRect(90, 200, 900, 24, [28, 28, 0, 0]); x.fill();
+  text(place || name, 350, 58, '#17241f', 700, 780); x.fillStyle = '#d9e2dd'; x.fillRect(150, 410, 780, 3);
+  text('معدلي', 520, 44, '#55655e', 500);
+  x.direction = 'ltr'; text(r.value, 730, 230, '#0f7a55', 700, 760); x.direction = 'rtl'; text(`من ${max}`, 815, 46, '#55655e', 500);
+  x.fillStyle = '#d9e2dd'; x.fillRect(150, 870, 780, 3); text(r.title, 1010, 84, '#17241f', 700, 780);
+  text('احسب معدلك أنت أيضًا', 1200, 48, '#fff'); x.direction = 'ltr'; text('mo3adali.com', 1275, 44, '#f3bd4e', 500);
   const blob = await new Promise(ok => c.toBlob(ok, 'image/png')), file = new File([blob], 'mo3adali.png', { type: 'image/png' });
   globalThis.gtag?.('event', 'share_card');
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { /* أُلغيت المشاركة */ } return; }
@@ -233,7 +229,7 @@ function mount(root) {
     const r = T.calc(s), bad = form.querySelector('[data-bad]');
     out.querySelector('.score').textContent = r.value;
     out.querySelector('.score').dataset.len = r.value.length;
-    ladder(out, r, scale());
+    nextStep(out, r, scale());
     const now = r.value === '–' || bad ? null : r.title;
     root.querySelector('[data-card]').disabled = !now;
     root.querySelector('[data-verify]').hidden = !now;
@@ -308,27 +304,41 @@ function home(root) {
   // [الأعلى، معدلي، هدفي، الخطوة]
   const DEMO = { jordan: [4, 2.9, 3.2, .05], algeria: [20, 11, 12, .25], saudi: [5, 3.6, 4, .05], palestine: [100, 72, 78, 1], kuwait: [4, 2.9, 3.2, .05] }, dm = k => root.querySelector('#dm-' + k);
   let demo = DEMO.jordan;
-  /** مسار المعدل التراكمي من بداية الدراسة (يمينًا) إلى التخرج (يسارًا) */
-  const chart = (now, goal, done, n, max, d) => {
-    const pad = max * .06, lo = Math.min(now, goal) - pad, hi = Math.max(now, goal) + pad, X = t => 500 - t * 440, Y = v => 196 - (v - lo) / (hi - lo) * 150, p = (t, v) => `${X(t).toFixed(1)} ${Y(v).toFixed(1)}`;
-    const path = Array.from({ length: 25 }, (_, i) => { const t = done + (1 - done) * i / 24; return p(t, (now * done + n * (t - done)) / t); }).join('L'), up = goal >= now;
-    root.querySelector('.chart').innerHTML = `<path class="axis" d="M20 212H510"/><path class="grid" d="M20 ${Y(goal)}H510M${X(done)} ${Y(now)}V212"/>
-<path class="area" d="M${path}L${X(1)} 212L${X(done)} 212Z"/><path class="past" d="M${p(0, now)}L${p(done, now)}"/><path class="ahead${n > max ? ' far' : ''}" d="M${path}"/>
-<circle class="now" cx="${X(done)}" cy="${Y(now)}" r="7"/><circle class="goal" cx="${X(1)}" cy="${Y(goal)}" r="9"/>
-<text x="${X(done)}" y="${Y(now) + (up ? 32 : -18)}">${fmt(now, d)}</text><text class="g" x="${X(1)}" y="${Y(goal) + (up ? -20 : 34)}">${fmt(goal, d)}</text>
-<text class="s" x="478" y="238">البداية</text>${done > .2 && done < .8 ? `<text class="s" x="${X(done)}" y="238">الآن</text>` : ''}<text class="s" x="${X(1)}" y="238">التخرج</text>`;
-  };
   const play = () => {
     const [max, , , step] = demo, now = +dm('now').value, goal = +dm('goal').value, done = +dm('done').value / 100, d = step === 1 ? 0 : 2, n = (goal - now * done) / (1 - done);
     root.querySelector('#dmo-now').textContent = fmt(now, d); root.querySelector('#dmo-goal').textContent = fmt(goal, d); root.querySelector('#dmo-done').textContent = `${Math.round(done * 100)}%`;
     for (const k of ['now', 'goal', 'done']) { const e = dm(k); e.style.setProperty('--p', `${(e.value - e.min) / (e.max - e.min) * 100}%`); }
-    dm('max').textContent = `من ${max}`; chart(now, goal, done, n, max, d);
+    dm('max').textContent = `من ${max}`;
     dm('need').textContent = n > max ? `+${max}` : fmt(Math.max(0, ceil(n, d)), d);
-    dm('text').textContent = n > max ? `هدف صعب: يحتاج أكثر من ${max}. قلّل الهدف قليلًا.` : n <= 0 ? 'هدفك مضمون.' : `هذا ما تحتاجه من ${max} في ما تبقى لك.`;
+    dm('text').textContent = n > max ? `هدف صعب: يحتاج أكثر من ${max}. قلّل الهدف قليلًا.` : n <= 0 ? 'هدفك مضمون.' : 'في كل ما تبقى لك من مواد.'; root.querySelector('.ans').classList.toggle('far', n > max);
   };
   const setDemo = c => { demo = DEMO[c]; for (const [k, v] of [['now', demo[1]], ['goal', demo[2]]]) { const e = dm(k); e.min = 0; e.max = demo[0]; e.step = demo[3]; e.value = v; } const e = dm('done'); e.min = 5; e.max = 95; e.step = 5; e.value = 60; play(); };
   root.querySelector('[data-demo]').addEventListener('input', play);
-  const pick = c => { setDemo(c); btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === c)); lists.forEach(l => { l.hidden = l.dataset.list !== c; }); };
+  // كشف علامات مصغّر: مواد كل بلد ومقياسه، بأرقام مثال يغيّرها الطالب
+  const UNI = { jordan: 'ju', saudi: 'ksa5', palestine: 'ppu', kuwait: 'ku' }, COURSES = ['اللغة الإنجليزية', 'الرياضيات', 'الكيمياء العامة', 'مهارات الحاسوب'];
+  const SLIP = { algeria: [['اللغة العربية', 5, 14], ['الرياضيات', 4, 12.5], ['اللغة الفرنسية', 3, 13], ['التاريخ والجغرافيا', 3, 15]], palestine: [85, 74, 78, 90], jordan: ['ب+', 'ب', 'ج+', 'أ'], saudi: ['ب+', 'ب', 'ج+', 'أ'], kuwait: ['B+', 'B', 'C+', 'A'] };
+  const slip = root.querySelector('[data-slip]');
+  let paper;
+  const total = () => {
+    let pts = 0, w = 0;
+    slip.querySelectorAll('[data-w]').forEach(e => {
+      const v = paper.grades ? paper.grades.find(([g]) => g === e.value)?.[1] ?? null : parseMark(e.value, paper.max);
+      e.toggleAttribute('data-bad', Number.isNaN(v)); e.setAttribute('aria-invalid', Number.isNaN(v));
+      if (v != null && !Number.isNaN(v)) { pts += v * e.dataset.w; w += +e.dataset.w; }
+    });
+    slip.querySelector('#slip-avg').textContent = w ? fmt(pts / w) : '–';
+    slip.querySelector('#slip-band').textContent = w ? band(paper.bands, pts / w) : '';
+  };
+  const setSlip = c => {
+    const dz = c === 'algeria', hours = [3, 3, 3, 2]; paper = dz ? { max: 20, bands: DZ_BANDS } : UNIS[UNI[c]];
+    const rows = SLIP[c].map((x, i) => dz ? x : [COURSES[i], hours[i], x]);
+    slip.querySelector('.lines').innerHTML = `<div class="line head"><span>المادة</span><span>${dz ? 'المعامل' : 'الساعات'}</span><span>${paper.grades ? 'التقدير' : `من ${paper.max}`}</span></div>` + rows.map(([n, w, v], i) => `<div class="line"><span>${n}</span><b>${w}</b>${paper.grades
+      ? `<select id="sl${i}" data-w="${w}" aria-label="تقدير ${n}"><option value="">–</option>${opts(paper.grades.map(([g, , t]) => [g, ltr(t ?? g)]), v)}</select>`
+      : `<input id="sl${i}" data-w="${w}" type="text" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="–" aria-label="علامة ${n} من ${paper.max}" value="${v}">`}</div>`).join('');
+    slip.querySelector('[data-go]').href = root.querySelector(`[data-list="${c}"] a`).getAttribute('href'); total();
+  };
+  slip.addEventListener('input', total);
+  const pick = c => { setDemo(c); setSlip(c); btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.pick === c)); lists.forEach(l => { l.hidden = l.dataset.list !== c; }); };
   btns.forEach(b => b.addEventListener('click', () => { pick(b.dataset.pick); store.set('country', b.dataset.pick); }));
   let zone = ''; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* غير متاح */ }
   const saved = store.get('country') ?? { 'Asia/Riyadh': 'saudi', 'Africa/Algiers': 'algeria', 'Asia/Kuwait': 'kuwait', 'Asia/Hebron': 'palestine', 'Asia/Gaza': 'palestine' }[zone];

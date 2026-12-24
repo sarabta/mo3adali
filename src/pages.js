@@ -232,8 +232,6 @@ export const privacy = ga => ({ path: 'privacy', name: 'الخصوصية', h1: '
     ['خدمات أخرى', '<p>يعمل الموقع على GitHub Pages، ويحمّل الخطوط من Google Fonts. تستلم الخدمتان عنوان IP كأي موقع تزوره.</p>'],
   ] });
 
-// مقياس النتيجة
-const GAUGE = '<svg class="gauge" viewBox="0 0 200 150" aria-hidden="true"><path d="M172.700 134A84 84 0 1 0 27.300 134" pathLength="100"/><path class="fill" d="M172.700 134A84 84 0 1 0 27.300 134" pathLength="100"/></svg>';
 const G = {
   gpa: '<path d="M2.500 9.500L12 5l9.500 4.500L12 14zM6.500 11.500v5c3 2.300 8 2.300 11 0v-5M21.500 9.500v5"/>',
   tawjihi: '<path d="M12 6.500C9.500 4.800 6.500 4.500 3 5v13.500c3.500-.5 6.500-.2 9 1.500 2.500-1.700 5.500-2 9-1.500V5c-3.500-.5-6.500-.2-9 1.500zM12 6.500V20"/>',
@@ -244,7 +242,7 @@ const G = {
   uni: '<path d="M3 9.500L12 4l9 5.500zM5.500 9.500V18M10 9.500V18M14 9.500V18M18.500 9.500V18M3 20.500h18"/>' };
 const glyph = p => `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">${G[p.uni ? 'uni' : p.tool]}</svg>`;
 const land = c => COUNTRIES.find(x => x[0] === c)[1];
-const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#fff"/><path d="M13 47C27 46 33 38 45 23" fill="none" stroke="#101a38" stroke-width="7.500" stroke-linecap="round"/><circle cx="46.500" cy="20" r="8.500" fill="#10a673"/></svg>';
+const LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff"/><path d="M8 27L32 15l24 12-24 12z" fill="#123c32"/><path d="M18 35v9c8 6.500 20 6.500 28 0v-9l-14 7z" fill="#123c32"/><path d="M52 29v14" stroke="#f3bd4e" stroke-width="4" stroke-linecap="round"/><circle cx="52" cy="46" r="4" fill="#f3bd4e"/></svg>';
 
 export const header = (href, crumb) => `<nav class="wrap" aria-label="الرئيسية"><a class="brand" href="${href('')}">${LOGO}معدلي</a>${crumb ? `<a class="pill" href="${href('')}">كل الحاسبات</a>` : ''}</nav>`;
 export const footer = href => { const real = x => !href(x).startsWith('#'); return `<footer><div class="wrap"><div class="links">${COUNTRIES.map(([c, n]) => `<section><h2>${real(c) ? `<a href="${href(c)}">${n}</a>` : n}</h2>${PAGES.filter(p => p.country === c && !p.uni).map(p => `<a href="${href(p.path)}">${p.name}</a>`).join('')}</section>`).join('')}</div>
@@ -257,20 +255,22 @@ export const textPage = (p, href) => `<header class="band">${header(href, true)}
 
 const slide = (k, label) => `<label for="dm-${k}"><span>${label}</span><output id="dmo-${k}" for="dm-${k}"></output><input type="range" id="dm-${k}" data-dm="${k}"></label>`;
 const outOf = p => p.short.match(/المئة|100/) ? 100 : p.short.match(/\d/)?.[0] ?? '';
-export const home = href => `<div data-home><header class="band hero">${header(href)}<div class="wrap cols"><div class="start"><h1>حساب المعدل، وكم تحتاج لرفعه</h1><p class="lead">احسبه بقواعد بلدك وجامعتك. مجاني وبلا تسجيل.</p>
-<div class="pick" role="group" aria-label="اختر دولتك">${COUNTRIES.map(([c, n], i) => `<button type="button" id="pick-${c}" data-pick="${c}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
+export const home = href => `<div data-home><header class="band hero">${header(href)}
+<div class="wrap start"><h1>حساب المعدل لطلاب الجامعات والمدارس</h1><p class="lead">أدخل علاماتك، واعرف معدلك وكم تحتاج لترفعه. مجاني وبلا تسجيل.</p>
+<div class="pick" role="group" aria-label="اختر دولتك">${COUNTRIES.map(([c, n], i) => `<button type="button" id="pick-${c}" data-pick="${c}" aria-pressed="${!i}">${n}</button>`).join('')}</div></div></header>
+<main><div class="wrap begin"><section class="choose"><h2>ماذا تريد أن تحسب؟</h2>
 ${COUNTRIES.map(([c, n]) => cards(PAGES.filter(p => p.country === c), href, ` data-list="${c}" aria-label="حاسبات ${n}"`)).join('')}
-<a class="resume" data-resume hidden href="#">أكمل من حيث توقفت: <b></b></a></div>
-<section class="panel" aria-label="جرّب: كم أحتاج؟" data-demo><div class="need"><h2>المعدل المطلوب في ما تبقى</h2><p><span class="score" id="dm-need" aria-live="polite">3.65</span> <span id="dm-max">من 4</span></p></div>
-<svg class="chart" viewBox="0 0 520 250" aria-hidden="true"></svg>
-${slide('now', 'معدلي الآن')}${slide('goal', 'أريد الوصول إلى')}${slide('done', 'أنهيت من دراستي')}<p id="dm-text">حرّك المؤشرات لترى ما تحتاجه.</p></section></div></header>
-<main><section class="wrap unis"><div><h2>جامعتك هنا؟</h2><p>صفحة لكل جامعة، بسلم تقديراتها وقاعدة المادة المعادة.</p></div><ul>${PAGES.filter(p => p.uni).map(p => `<li><a href="${href(p.path)}"><span><strong>${p.name}</strong>${land(p.country)}</span><b><small>من</small> ${outOf(p)}</b></a></li>`).join('')}</ul></section>
-<section class="more"><div class="wrap"><div class="shot" aria-hidden="true"><div class="mark" style="--v:93">${GAUGE}<span class="score">3.72</span></div><strong>ممتاز</strong><small>mo3adali.com</small></div>
-<div class="facts"><section><h2>شارك نتيجتك كصورة</h2><p>صورة جاهزة لواتساب وإنستغرام، بضغطة واحدة.</p></section><section><h2>اعرف كم بقي للتقدير التالي</h2><p>ترى تقديرك الآن، وما يفصلك عن التقدير الأعلى.</p></section><section><h2>علاماتك تبقى في جهازك</h2><p>تُحفظ في متصفحك لتكمل لاحقًا، ولا تُرسل إلى أي جهة.</p></section></div></div></section></main></div>`;
+<a class="resume" data-resume hidden href="#">أكمل من حيث توقفت: <b></b></a></section>
+<section class="slip" data-slip aria-label="جرّب: كشف علامات"><div class="cap"><h2>كشف علاماتي</h2><span>مثال، ضع علاماتك مكانه</span></div><div class="lines"></div>
+<div class="sum" aria-live="polite"><span>معدلك</span><b id="slip-avg">–</b><em id="slip-band"></em></div><a class="go" data-go href="${href('jordan/gpa')}">أكمل كل موادك</a></section></div>
+<section class="raise"><div class="wrap"><div class="say"><h2>أريد أن أرفع معدلي</h2><p>حدد معدلك وهدفك، وستعرف المعدل الذي تحتاجه في موادك القادمة.</p></div>
+<div class="panel" data-demo>${slide('now', 'معدلي الآن')}${slide('goal', 'أريد الوصول إلى')}${slide('done', 'أنهيت من دراستي')}<p class="ans">تحتاج معدل <b id="dm-need" aria-live="polite">3.65</b> <span id="dm-max">من 4</span></p><p id="dm-text">في كل ما تبقى لك من مواد.</p></div></div></section>
+<section class="wrap unis"><div><h2>جامعتك هنا؟</h2><p>صفحة لكل جامعة، بسلم تقديراتها وقاعدة المادة المعادة.</p></div><ul>${PAGES.filter(p => p.uni).map(p => `<li><a href="${href(p.path)}">${glyph(p)}<span><strong>${p.name}</strong>${land(p.country)}، المعدل من ${outOf(p)}</span></a></li>`).join('')}</ul></section>
+<section class="more"><div class="wrap facts"><section><h2>كم أحتاج في النهائي؟</h2><p>اترك العلامة التي لم تصلك فارغة، واكتب هدفك، فتظهر العلامة المطلوبة.</p></section><section><h2>أعدت مادة؟</h2><p>نحسبها حسب قاعدة جامعتك: العلامة الجديدة، أو الأعلى.</p></section><section><h2>علاماتك لك وحدك</h2><p>تبقى في متصفحك لتكمل لاحقًا، ولا تُرسل إلى أي جهة.</p></section></div></section></main></div>`;
 
 export const toolPage = (p, href) => `<header class="band">${header(href, true)}<div class="wrap intro"><div><h1>${p.h1}</h1><p>${p.lead}</p></div></div></header>
 <main><div class="wrap tool" data-tool="${p.tool}" data-country="${p.country}"${p.uni ? ` data-uni="${p.uni}"` : ''} data-page="${p.id}" data-name="${p.name}"><form aria-label="${p.name}"><p>يحتاج هذا الحساب إلى تفعيل JavaScript.</p></form>
 <div class="acts"><button type="button" class="main" data-card>صورة النتيجة</button><button type="button" data-copy>نسخ النتيجة</button><button type="button" data-clear>مسح العلامات</button></div>
 <section class="verify" aria-label="تحقق من النتيجة" data-verify hidden><p role="status">هل تطابق النتيجة كشف علاماتك الرسمي؟</p><div><button type="button" data-v="ok">نعم</button><button type="button" data-v="no">لا</button></div></section>
-<aside class="result" aria-label="النتيجة"><div class="mark">${GAUGE}<span class="score" aria-live="polite">–</span></div><h2>أدخل علاماتك</h2><p></p><div class="ladder" hidden></div><p class="next"></p></aside></div>
+<aside class="result" aria-label="النتيجة"><small class="tag">معدلك</small><div class="mark"><span class="score" aria-live="polite">–</span><span class="of"></span></div><h2>أدخل علاماتك</h2><p></p><p class="next"></p></aside></div>
 <div class="wrap about">${p.about.map(([h, b, c]) => `<section${c ? ` class="${c}"` : ''}><h2>${h}</h2>${b}</section>`).join('')}${p.unis ? `<section><h2>صفحات الجامعات</h2><ul>${p.unis.map(x => `<li><a href="${href(x.path)}">${x.name}</a></li>`).join('')}</ul></section>` : ''}<section><h2>حاسبات أخرى</h2><ul>${PAGES.filter(x => x !== p && (!x.uni || (p.uni && x.country === p.country))).sort((x, y) => (y.country === p.country) - (x.country === p.country)).map(x => `<li><a href="${href(x.path)}">${x.h1}</a></li>`).join('')}</ul></section></div></main>`;
